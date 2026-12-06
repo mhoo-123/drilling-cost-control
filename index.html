@@ -87,6 +87,10 @@ table.xwide{min-width:1320px}
 .kpi span{color:var(--mute);font-size:14px}
 .kpi i{font-style:normal;font-size:14px;display:block}
 .over{color:var(--brick)}.under{color:var(--blue)}
+.p-submitted{color:var(--warn)}.p-returned{color:var(--brick);border-style:dashed}.p-rejected{color:var(--brick)}.p-approved{color:var(--accent)}.p-finance{color:var(--blue)}.p-paid{color:var(--mute)}
+.flag{font-size:13px;color:var(--brick)}.ok{color:var(--accent)}
+ul.hist{margin:0;padding-left:18px;font-size:14px}ul.hist li{margin:3px 0}
+.ivact{display:grid;gap:10px;margin-top:14px}.ivact label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:3px}.ivact textarea{min-height:64px;font-size:15px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-bottom:18px}
 .panel{background:var(--panel);border:1px solid var(--rule);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
 .fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -131,7 +135,7 @@ textarea{width:100%;min-height:120px;font-size:13px}
 <header class="top"><div class="brand"><img src="assets/logo.svg" alt="">Drilling cost control<small>MONOVA · Cost edition</small></div>
 <label class="msg" for="wellSel">Well</label><select id="wellSel" aria-label="Well"></select>
 <span id="saveState" class="msg"></span><button id="saveBtn" class="pri">Save</button><span id="who" class="msg"></span><button id="reloadBtn" class="ghost" data-a="reload" hidden>Reload</button><button id="outBtn" class="ghost" data-a="signout" hidden>Sign out</button></header>
-<nav id="nav" aria-label="Main"><span class="mark"><img src="assets/logo.svg" alt="MONOVA Cost Control" width="34" height="34"></span><a href="#dash" data-v="dash" title="Dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Dashboard</span></a><a href="#monitor" data-v="monitor" title="Well monitor" aria-label="Well monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 7l3 4h3l3 4h2"/></svg><span>Monitor</span></a><a href="#reports" data-v="reports" title="Daily reports &amp; cost sheet" aria-label="Daily reports &amp; cost sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg><span>Reports</span></a><a href="#afe" data-v="afe" title="AFE &amp; plan" aria-label="AFE &amp; plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span>AFE</span></a><a href="#rates" data-v="rates" title="Contract rates" aria-label="Contract rates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 3h8v8l-9 9z"/><circle cx="16" cy="7" r="1.5"/></svg><span>Rates</span></a><a href="#campaign" data-v="campaign" title="Campaign" aria-label="Campaign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span>Campaign</span></a><a href="#monova" data-v="monova" title="MONOVA link" aria-label="MONOVA link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20.5 12 12 20.5 3.5 12z"/><path d="M8.5 10l2 2.5h2l2 2.5"/></svg><span>MONOVA</span></a><a href="#data" data-v="data" title="Data" aria-label="Data"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span>Data</span></a><a href="#users" data-v="users" id="navUsers" hidden title="Users" aria-label="Users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg><span>Users</span></a></nav>
+<nav id="nav" aria-label="Main"><span class="mark"><img src="assets/logo.svg" alt="MONOVA Cost Control" width="34" height="34"></span><a href="#dash" data-v="dash" title="Dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Dashboard</span></a><a href="#monitor" data-v="monitor" title="Well monitor" aria-label="Well monitor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 7l3 4h3l3 4h2"/></svg><span>Monitor</span></a><a href="#reports" data-v="reports" title="Daily reports &amp; cost sheet" aria-label="Daily reports &amp; cost sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg><span>Reports</span></a><a href="#afe" data-v="afe" title="AFE &amp; plan" aria-label="AFE &amp; plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/></svg><span>AFE</span></a><a href="#rates" data-v="rates" title="Contract rates" aria-label="Contract rates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 3h8v8l-9 9z"/><circle cx="16" cy="7" r="1.5"/></svg><span>Rates</span></a><a href="#campaign" data-v="campaign" title="Campaign" aria-label="Campaign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span>Campaign</span></a><a href="#monova" data-v="monova" title="MONOVA link" aria-label="MONOVA link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20.5 12 12 20.5 3.5 12z"/><path d="M8.5 10l2 2.5h2l2 2.5"/></svg><span>MONOVA</span></a><a href="#invoices" data-v="invoices" title="Invoices" aria-label="Invoices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13l2 2 4-4"/></svg><span>Invoices</span></a><a href="#data" data-v="data" title="Data" aria-label="Data"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span>Data</span></a><a href="#users" data-v="users" id="navUsers" hidden title="Users" aria-label="Users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/></svg><span>Users</span></a></nav>
 <main id="view"><div class="band"><h1>Loading cost sheet…</h1></div></main>
 </div>
 <script id="cfg" type="application/json">{"url": "https://sldwgqrmfmxgnilhcnfj.supabase.co", "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNsZHdncXJtZm14Z25pbGhjbmZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNjI5NTksImV4cCI6MjExMTkzODk1OX0.CSxoRRjLdPv8R113sSGtMLchNUuy7CFnyC_5T6IcWd8", "lib": "supabase.js"}</script>
@@ -417,17 +421,17 @@ function timeCons(w,c){const by={};let tot=0;c.rows.forEach(x=>(x.d.time||[]).fo
     return `<tr>${td('Item',esc(k.item))}${td('Unit',esc(k.unit==='m3'?'m³':k.unit))}${td('AFE qty',pl?full(pl):'none','n')}${td('Used',full(us),'n')}${td('Used of AFE',`<div class="bar"><u class="${us>pl?'o':''}" style="width:${Math.min(100,p)}%"></u></div>`)}${td('%',pl?Math.round(p)+'%':'','n')}</tr>`}).join('');
   return `<div class="grid2"><div class="panel"><h2>Rig time by code</h2>${tim}</div><div class="panel"><h2>Consumption against AFE quantities</h2><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Unit</th><th class="n">AFE qty</th><th class="n">Used</th><th>Used of AFE</th><th class="n">%</th></tr></thead><tbody>${cr}</tbody></table></div><p class="note">At day ${c.n} of ${m1(c.days)} planned. Casing and bits follow sections, not days.</p></div></div>`}
 
-function vData(){return `<div class="band"><h1>Back up or move your data</h1><p class="sub">Save stores everything inside this page. Use a JSON backup to keep a copy or load data from another source.</p><div class="panel"><div class="row">${ui.dl?'<button data-a="json">Download JSON backup</button>':''}<button data-a="show">Show JSON to copy</button><label class="ghost">Load JSON file<input type="file" id="imp" accept=".json,application/json" style="min-height:0"></label></div>${ui.out?`<textarea readonly aria-label="Data JSON">${esc(ui.out)}</textarea>`:''}<p class="note">Next phases planned: MONOVA connection, AI forecasting from historical wells, and contractor invoice pre-approval.</p></div></div>`}
+function vData(){return `<div class="band"><h1>Back up or move your data</h1><p class="sub">Save stores everything inside this page. Use a JSON backup to keep a copy or load data from another source.</p><div class="panel"><div class="row">${ui.dl?'<button data-a="json">Download JSON backup</button>':''}<button data-a="show">Show JSON to copy</button><label class="ghost">Load JSON file<input type="file" id="imp" accept=".json,application/json" style="min-height:0"></label></div>${ui.out?`<textarea readonly aria-label="Data JSON">${esc(ui.out)}</textarea>`:''}<p class="note">Next phases planned: MONOVA connection and AI forecasting from historical wells.</p></div></div>`}
 
 const CFG=(()=>{try{return JSON.parse(document.getElementById('cfg')?.textContent||'{}')}catch(e){return {}}})();
 const SB=!!CFG.url;let sb=null;
 const sbErr=e=>String(e?.message||e?.error_description||e||'');
 function vAuth(){const a=ui.auth;
   if(a==='loading')return `<div class="band"><h1>Connecting to the cost database…</h1></div>`;
-  if(a==='nomember')return `<div class="band"><div class="panel authp"><h1>You're signed in, but not on the team yet</h1><p class="sub">Signed in as ${esc(ui.email)}. Ask the app admin to add you with your email address.</p>${ui.hasAdmin?'':'<p>No admin has been set up yet. As the first person here, you can become the admin.</p><div class="row"><button class="pri" data-a="claim">Make me the admin</button></div>'}<p class="note">${esc(ui.authMsg||'')}</p><div class="row"><button class="ghost" data-a="signout">Sign out</button></div></div></div>`;
+  if(a==='nomember')return `<div class="band"><div class="panel authp"><h1>You're signed in, but not on the team yet</h1><p class="sub">Signed in as ${esc(ui.email)}. Ask the app admin to add you with your email address.</p><p class="note">Contractor or supplier? Use the <a href="vendor.html">vendor invoice portal</a>.</p>${ui.hasAdmin?'':'<p>No admin has been set up yet. As the first person here, you can become the admin.</p><div class="row"><button class="pri" data-a="claim">Make me the admin</button></div>'}<p class="note">${esc(ui.authMsg||'')}</p><div class="row"><button class="ghost" data-a="signout">Sign out</button></div></div></div>`;
   return `<div class="band"><div class="panel authp"><h1>Sign in to Drilling cost control</h1><p class="sub">Use your work email. New here? Create an account, then ask the admin to add you.</p>
    <form id="authF"><label>Email<input id="au-email" type="email" autocomplete="username" required></label><label>Password<input id="au-pw" type="password" autocomplete="current-password" minlength="8" required></label>
-   <div class="row"><button class="pri" type="submit" data-m="in">Sign in</button><button type="submit" data-m="up" class="ghost">Create account</button></div></form><p class="note" id="au-msg">${esc(ui.authMsg||'')}</p></div></div>`}
+   <div class="row"><button class="pri" type="submit" data-m="in">Sign in</button><button type="submit" data-m="up" class="ghost">Create account</button></div></form><p class="note" id="au-msg">${esc(ui.authMsg||'')}</p><p class="note">Contractor or supplier? Submit invoices on the <a href="vendor.html">vendor portal</a>.</p></div></div>`}
 async function sbBoot(){ui.auth='loading';render();
   const load=()=>new Promise((ok,no)=>{if(window.supabase)return ok();const s=document.createElement('script');s.src=CFG.lib||'supabase.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   try{await load()}catch(e){ui.auth='signin';ui.authMsg='Could not load the database library. Check the network and reload.';render();return}
@@ -436,7 +440,7 @@ async function sbBoot(){ui.auth='loading';render();
   sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){ui.auth='signin';render()}});
   const {data}=await sb.auth.getSession();if(data.session)await sbEnter();else{ui.auth='signin';render()}}
 async function sbEnter(){const {data:who,error}=await sb.rpc('cost_whoami');if(error){ui.auth='signin';ui.authMsg=sbErr(error);render();return}
-  ui.email=who.email;ui.hasAdmin=who.has_admin;ui.role=who.role;if(!who.role){ui.auth='nomember';render();return}
+  ui.email=who.email;ui.hasAdmin=who.has_admin;ui.role=who.role;if(!who.role&&who.vendor){location.replace('vendor.html');return}if(!who.role){ui.auth='nomember';render();return}
   await sbLoad()}
 async function sbLoad(){const {data,error}=await sb.rpc('cost_get_snapshot');if(error){ui.auth='nomember';ui.authMsg=sbErr(error);render();return}
   ui.conflict=false;ui.version=data.version;delete data.version;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,data);ui.dirty=false;ui.auth='ok';ui.saved='Loaded '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});route()}
@@ -456,12 +460,104 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   if(f.id==='memF'){const {data,error}=await sb.rpc('cost_set_member',{p_email:$('#mem-email').value,p_role:$('#mem-role').value});ui.memMsg=error?(/no_user/.test(sbErr(error))?'That person has not created an account yet. Ask them to open the app and choose Create account.':sbErr(error)):'Added.';if(!error)ui.members=data;render()}});
 document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset.mem)return;const {data,error}=await sb.rpc('cost_set_member',{p_email:el.dataset.mem,p_role:el.value});ui.memMsg=error?sbErr(error):'Updated '+el.dataset.mem;if(!error)ui.members=data;render()});
 
+// ---- Vendor invoice pre-approval: the contract holder's side (vendors use vendor.html)
+const IST={submitted:'Waiting for pre-approval',returned:'Returned to vendor',rejected:'Rejected',approved:'Pre-approved',finance:'With finance',paid:'Paid'};
+const ipill=s=>`<span class="pill p-${esc(s)}">${esc(IST[s]||s)}</span>`;
+const IFILT={review:['submitted'],returned:['returned'],pay:['approved','finance'],paid:['paid'],rejected:['rejected'],all:null};
+const fdate=s=>s?String(s).slice(0,10):'';
+async function invLoad(){const [a,b]=await Promise.all([sb.rpc('cost_invoices'),sb.rpc('cost_vendors')]);
+  ui.invs=a.error?[]:a.data;ui.vendors=b.error?[]:b.data;ui.invMsg=a.error?sbErr(a.error):b.error?sbErr(b.error):'';
+  if(ui.role==='admin'&&!ui.members){const m=await sb.rpc('cost_members');ui.members=m.error?[]:m.data}
+  render()}
+// compare an invoice with contract rates and the well's daily reports in the service period
+function invCheck(inv){
+  const w=S.wells.find(x=>x.id===inv.well_id);
+  const inP=d=>(!inv.period_from||d.date>=inv.period_from)&&(!inv.period_to||d.date<=inv.period_to);
+  const days=w?w.ddr.filter(inP):[];
+  const ddrL=cid=>days.flatMap(d=>d.lines.filter(l=>l.c===cid));
+  const flags=[];
+  const lines=(inv.lines||[]).map(l=>{const c=l.contract_id?con(l.contract_id):null,o={l,c,f:[]};
+    if(!l.contract_id)o.f.push('Not a contract item');
+    else if(!c)o.f.push('Item is no longer on the rate card');
+    else{o.rate=c.rate;if(l.unit_rate!=null&&c.rate){o.rd=(num(l.unit_rate)-c.rate)/c.rate;if(o.rd>0.01)o.f.push(`Rate ${(o.rd*100).toFixed(1)}% above contract`)}
+      if(w){const dl=ddrL(c.id);o.dq=dl.reduce((a,x)=>a+num(x.q),0);o.da=dl.reduce((a,x)=>a+lineAmt(x),0);if(l.qty!=null&&num(l.qty)>o.dq*1.01+1e-9)o.f.push(o.dq?`Qty ${m1(num(l.qty))} vs ${m1(o.dq)} in daily reports`:'Not in the daily reports for this period')}}
+    return o});
+  const items=S.contracts.filter(c=>String(c.cno||'').trim()===String(inv.contract_no));
+  const ddrAmt=w?days.reduce((s,d)=>s+d.lines.filter(l=>l.c&&items.some(c=>c.id===l.c)).reduce((a,l)=>a+lineAmt(l),0),0):null;
+  if(!w)flags.push('No well on the invoice, so it cannot be checked against daily reports');
+  else if(!inv.period_from||!inv.period_to)flags.push('No service period, so all daily reports of the well are used');
+  if(!items.length)flags.push(`Contract ${inv.contract_no} has no items on the Contract rates tab`);
+  if(w&&num(inv.amount)>ddrAmt*1.01+0.5)flags.push(`Invoice is ${full(num(inv.amount)-ddrAmt)} more than the daily-report cost for this contract (${full(ddrAmt)})`);
+  lines.forEach(o=>o.f.forEach(x=>flags.push((o.l.description||o.c?.item||'Line')+': '+x)));
+  return {w,days:days.length,lines,ddrAmt,flags}}
+function vInv(){if(!SB)return '<div class="band"><h1>Invoices need the shared database</h1><p class="sub">Vendor invoices are kept in the cost database, so this tab works on the hosted app.</p></div>';
+  if(!ui.invs){if(!ui.invBusy){ui.invBusy=1;invLoad().finally(()=>{ui.invBusy=0})}return '<div class="band"><h1>Loading invoices…</h1></div>'}
+  const F=ui.invF||'review',L=ui.invs.filter(x=>!IFILT[F]||IFILT[F].includes(x.status));
+  const k=(lab,st)=>{const a=ui.invs.filter(x=>st.includes(x.status));return `<div class="kpi"><span>${lab}</span><b>${a.length}</b><i>${usd(a.reduce((s,x)=>s+num(x.amount),0))}</i></div>`};
+  const sel=ui.invs.find(x=>x.id===ui.invSel);
+  const rows=L.map(x=>{const ck=invCheck(x);return `<tr class="${x.id===ui.invSel?'sel':''}">${td('Submitted',fdate(x.submitted_at),'dt')}${td('Vendor',esc(x.vendor))}${td('Invoice',esc(x.invoice_no))}${td('Contract',esc(x.contract_no))}${td('Well',esc(x.well_name||''))}${td('Amount',usd(num(x.amount)),'n')}${td('Check',ck.flags.length?`<span class="flag">${ck.flags.length} to check</span>`:'<span class="ok">Matches</span>')}${td('Status',ipill(x.status))}${td('',`<button class="x" data-iv="open" data-id="${x.id}">Open</button>`)}</tr>`}).join('');
+  return `<div class="band"><h1>Vendor invoices</h1><p class="sub">Contractors and suppliers submit invoices on the <a href="vendor.html">vendor portal</a>. The contract holder checks each one against contract rates and daily reports, then pre-approves it for finance, returns it to the vendor or rejects it.</p>
+  <div class="kpis">${k('Waiting for pre-approval',['submitted'])}${k('Returned to vendor',['returned'])}${k('Pre-approved or with finance',['approved','finance'])}${k('Paid',['paid'])}</div>
+  ${sel?invDetail(sel):''}
+  <div class="panel"><div class="row"><div class="seg" role="group" aria-label="Show">${[['review','To review'],['returned','Returned'],['pay','Approved'],['paid','Paid'],['rejected','Rejected'],['all','All']].map(([v,l])=>`<button data-iv="filt" data-f="${v}" class="${F===v?'on':''}">${l}</button>`).join('')}</div><button class="ghost" data-iv="reload">Refresh</button></div>
+  ${L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Submitted</th><th>Vendor</th><th>Invoice</th><th>Contract</th><th>Well</th><th class="n">Amount</th><th>Check</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note">No invoices here.</p>'}
+  <p class="note ${ui.invMsg?'over':''}" role="status">${esc(ui.invMsg||'')}</p></div>
+  ${ui.role==='admin'?vVendors():''}</div>`}
+function invDetail(x){const ck=invCheck(x);
+  const lines=ck.lines.map(o=>`<tr>${td('Item',esc(o.c?.item||'(not on contract)'))}${td('Description',esc(o.l.description||''))}${td('Qty',o.l.qty==null?'':m1(num(o.l.qty))+' '+esc(o.l.unit||o.c?.unit||''),'n')}${td('Unit rate',o.l.unit_rate==null?'':full(num(o.l.unit_rate)),'n')}${td('Amount',full(num(o.l.amount)),'n')}${td('Contract rate',o.rate==null?'':full(o.rate),'n')}${td('Daily reports',o.dq==null?'':m1(o.dq)+' · '+full(o.da),'n')}${td('Check',o.f.length?`<span class="flag">${esc(o.f.join('; '))}</span>`:'<span class="ok">OK</span>')}</tr>`).join('');
+  const can=x.can_decide&&ui.role!=='viewer';
+  const act=x.status==='submitted'&&can?`<div class="ivact"><label>Note to the vendor (needed to return or reject)<textarea id="iv-note" maxlength="2000"></textarea></label><label>Internal note (team only)<textarea id="iv-int" maxlength="2000"></textarea></label><div class="row"><button class="pri" data-iv="approve" data-id="${x.id}">Pre-approve for finance</button><button data-iv="return" data-id="${x.id}">Return to vendor</button><button class="ghost" data-iv="reject" data-id="${x.id}">Reject</button></div></div>`
+    :x.status==='approved'&&can?`<div class="row"><button class="pri" data-iv="finance" data-id="${x.id}">Send to finance</button></div>`
+    :x.status==='finance'&&ui.role==='admin'?`<div class="row"><button class="pri" data-iv="paid" data-id="${x.id}">Mark paid</button></div>`
+    :x.status==='submitted'?`<p class="note">Only ${x.holder?esc(x.holder)+' (contract holder)':'an engineer'} or an admin can pre-approve this invoice.</p>`:'';
+  return `<div class="panel edit"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(x.vendor)} · invoice ${esc(x.invoice_no)} ${ipill(x.status)}</h2><button class="x" data-iv="close">Close</button></div>
+  <p class="sub">Contract ${esc(x.contract_no)}${x.holder?' · holder '+esc(x.holder):''} · dated ${esc(fdate(x.invoice_date))}${x.well_name?' · well '+esc(x.well_name):''}${x.period_from||x.period_to?' · period '+esc(fdate(x.period_from))+' to '+esc(fdate(x.period_to)):''} · <b>${esc(x.currency)} ${full(num(x.amount))}</b></p>
+  ${x.vendor_note?`<p><b>Vendor note:</b> ${esc(x.vendor_note)}</p>`:''}
+  <h2>Check against contract and daily reports</h2>
+  ${ck.flags.length?`<ul class="notes flag">${ck.flags.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:`<p class="ok">Rates match the contract and quantities are covered by ${ck.days} daily report${ck.days===1?'':'s'}.</p>`}
+  ${ck.w?`<p class="note">Daily-report cost for contract ${esc(x.contract_no)} on ${esc(ck.w.name)} in the period: ${full(ck.ddrAmt)}, from ${ck.days} report${ck.days===1?'':'s'}.</p>`:''}
+  ${lines?`<div class="scroll"><table class="stack wide"><thead><tr><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Unit rate</th><th class="n">Amount</th><th class="n">Contract rate</th><th class="n">Daily reports (qty · cost)</th><th>Check</th></tr></thead><tbody>${lines}</tbody></table></div>`:'<p class="note">The vendor gave a total only, with no lines.</p>'}
+  ${x.note_to_vendor?`<p><b>Note to vendor:</b> ${esc(x.note_to_vendor)}</p>`:''}${x.internal_note?`<p><b>Internal note:</b> ${esc(x.internal_note)}</p>`:''}
+  <details><summary>History</summary><ul class="hist">${(x.events||[]).map(e=>`<li>${esc(fdate(e.at))} ${esc(String(e.at).slice(11,16))} UTC · ${esc(e.action)} by ${esc(e.email||'')}${e.note?': '+esc(e.note):''}</li>`).join('')}</ul></details>
+  ${act}</div>`}
+function vVendors(){const V=ui.vendors||[],E=ui.venEdit;const cnos=[...new Set(S.contracts.map(c=>String(c.cno||'').trim()).filter(Boolean))].sort();
+  const holders=(ui.members||[]).filter(m=>m.role!=='viewer');
+  const rows=V.map(v=>`<tr>${td('Vendor',esc(v.name)+(v.active?'':' <span class="pill p-completed">inactive</span>'))}${td('Contracts',v.contracts.map(c=>esc(c.contract_no)+' · '+(c.holder?esc(c.holder):'any engineer')).join('<br>')||'none')}${td('Logins',v.users.map(u=>`${esc(u)} <button class="x" data-iv="vuDel" data-id="${v.id}" data-e="${esc(u)}" aria-label="Remove ${esc(u)}">Remove</button>`).join('<br>')||'none')}${td('',`<button class="x" data-iv="vEdit" data-id="${v.id}">Edit</button>`)}</tr>`).join('');
+  const form=E?`<div class="panel edit"><h2>${E.id?'Edit vendor':'Add a vendor'}</h2><div class="row"><label>Vendor name<input id="ve-name" value="${esc(E.name)}" list="ve-names"></label><datalist id="ve-names">${[...new Set(S.contracts.map(c=>c.vendor).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>${E.id?`<label class="chk"><input type="checkbox" id="ve-active"${E.active?' checked':''}> Active</label>`:''}</div>
+    <div class="scroll"><table><thead><tr><th>Contract no.</th><th>Contract holder (pre-approves)</th><th></th></tr></thead><tbody>${E.contracts.map((c,i)=>`<tr><td><input id="ve-c${i}" value="${esc(c.contract_no)}" list="ve-cnos" aria-label="Contract no."></td><td><select id="ve-h${i}" aria-label="Contract holder"><option value="">Any engineer or admin</option>${holders.map(m=>`<option${m.email===c.holder?' selected':''}>${esc(m.email)}</option>`).join('')}</select></td><td><button class="x" data-iv="vcDel" data-i="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div><datalist id="ve-cnos">${cnos.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="row" style="margin-top:10px"><button class="ghost" data-iv="vcAdd">Add contract</button><button class="pri" data-iv="vSave">Save vendor</button><button class="ghost" data-iv="vCancel">Close</button></div>
+    ${E.id?`<h2>Vendor logins</h2><p class="note">The person first creates an account on the <a href="vendor.html">vendor portal</a>. A vendor login can only submit invoices for this vendor's contracts and see their status.</p><div class="row"><label>Email<input id="vu-email" type="email"></label><button data-iv="vuAdd" data-id="${E.id}">Add login</button></div>`:''}</div>`:'';
+  return `<h1 style="margin-top:28px">Vendors</h1><p class="sub">Link each contractor or supplier to the contracts it may invoice, and pick the contract holder who pre-approves. Contract numbers come from the Contract rates tab.</p>${form}
+  <div class="panel">${V.length?`<div class="scroll"><table class="stack"><thead><tr><th>Vendor</th><th>Contracts and holders</th><th>Logins</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note">No vendors yet.</p>'}<div class="row" style="margin-top:12px"><button class="pri" data-iv="vNew">Add a vendor</button></div><p class="note ${ui.venMsg?'over':''}" role="status">${esc(ui.venMsg||'')}</p></div>`}
+function venGrab(){const E=ui.venEdit;if(!E)return;const n=$('#ve-name');if(n)E.name=n.value;const a=$('#ve-active');if(a)E.active=a.checked;E.contracts.forEach((c,i)=>{const x=$('#ve-c'+i),h=$('#ve-h'+i);if(x)c.contract_no=x.value;if(h)c.holder=h.value})}
+const ivErr=e=>sbErr(e).replace(/^[a-z_]+: /,'').replace(/^not_allowed$/,'Your role cannot do this').replace(/^need_name$/,'Enter the vendor name').replace(/^not_found$/,'Not found. Press Refresh.');
+window.addEventListener('hashchange',()=>{if(location.hash==='#invoices'){ui.invs=null;ui.invSel=null}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-iv]');if(!b)return;const a=b.dataset.iv,id=+b.dataset.id;
+  if(a==='open'){ui.invSel=id;render();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(a==='close'){ui.invSel=null;render();return}
+  if(a==='filt'){ui.invF=b.dataset.f;render();return}
+  if(a==='reload'){ui.invs=null;ui.invMsg='';render();return}
+  if(['approve','return','reject','finance','paid'].includes(a)){const x=ui.invs.find(v=>v.id===id);if(!x)return;const note=$('#iv-note')?.value||null,int=$('#iv-int')?.value||null;
+    const ck=a==='approve'?invCheck(x):null;const chk=ck?{at:new Date().toISOString(),flags:ck.flags,ddr_amount:ck.ddrAmt,reports:ck.days}:null;
+    b.disabled=true;const {error}=await sb.rpc('cost_invoice_decide',{p_id:id,p_action:a,p_note:note,p_internal:int,p_check:chk});
+    if(error){b.disabled=false;const m=document.querySelector('.ivact')||b.parentNode;let p=m.querySelector('.ivmsg');if(!p){p=document.createElement('p');p.className='note over ivmsg';p.setAttribute('role','alert');m.appendChild(p)}p.textContent=ivErr(error);return}
+    ui.invMsg={approve:'Pre-approved',return:'Returned to the vendor',reject:'Rejected',finance:'Sent to finance',paid:'Marked paid'}[a]+': '+x.vendor+' '+x.invoice_no;ui.invs=null;render();return}
+  if(a==='vNew'){ui.venEdit={name:'',active:true,contracts:[{contract_no:'',holder:''}]};ui.venMsg='';render();return}
+  if(a==='vEdit'){const v=ui.vendors.find(x=>x.id===id);ui.venEdit=JSON.parse(JSON.stringify({id:v.id,name:v.name,active:v.active,contracts:v.contracts.length?v.contracts:[{contract_no:'',holder:''}]}));ui.venMsg='';render();return}
+  if(a==='vCancel'){ui.venEdit=null;render();return}
+  if(a==='vcAdd'){venGrab();ui.venEdit.contracts.push({contract_no:'',holder:''});render();return}
+  if(a==='vcDel'){venGrab();ui.venEdit.contracts.splice(+b.dataset.i,1);render();return}
+  if(a==='vSave'){venGrab();const E=ui.venEdit;const {data,error}=await sb.rpc('cost_vendor_save',{p:{id:E.id||null,name:E.name,active:E.active,contracts:E.contracts.filter(c=>c.contract_no.trim())}});
+    if(error){ui.venMsg=ivErr(error);render();return}ui.vendors=data;ui.venMsg='Saved '+E.name.trim()+(E.id?'':'. Now add the vendor\'s logins below.');const v=data.find(x=>x.name===E.name.trim());ui.venEdit=v?{id:v.id,name:v.name,active:v.active,contracts:v.contracts.length?v.contracts:[{contract_no:'',holder:''}]}:null;render();return}
+  if(a==='vuAdd'||a==='vuDel'){venGrab();const email=a==='vuAdd'?$('#vu-email').value:b.dataset.e;const {data,error}=await sb.rpc('cost_vendor_user',{p_vendor_id:id,p_email:email,p_remove:a==='vuDel'});
+    ui.venMsg=error?(/no_user/.test(sbErr(error))?'That person has not created an account yet. Ask them to open the vendor portal and choose Create account.':ivErr(error)):(a==='vuAdd'?'Added login '+email:'Removed login '+email);if(!error)ui.vendors=data;render()}});
+
 function render(){const f=document.activeElement?.id;
   if(SB){const ok=ui.auth==='ok';$('#nav').hidden=!ok;$('#wellSel').hidden=!ok;$('#saveBtn').hidden=!ok||ui.role==='viewer';$('#outBtn').hidden=!ui.email;$('#reloadBtn').hidden=!ui.conflict;$('#who').textContent=ui.email?(ui.email+(ui.role?' · '+ui.role:'')):'';$('#navUsers').hidden=ui.role!=='admin';if(!ok){$('#view').innerHTML=vAuth();$('#saveState').textContent='';return}}
   if(!S.wells.find(w=>w.id===ui.well))ui.well=S.wells[0]?.id;
   $('#wellSel').innerHTML=S.wells.map(w=>`<option value="${esc(w.id)}"${w.id===ui.well?' selected':''}>${esc(w.name)}</option>`).join('');
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ui.view));
-  $('#view').innerHTML=({dash:vDash,monitor:vMonitor,reports:vReports,afe:vAfe,rates:vRates,campaign:vCampaign,monova:vMon,data:vData,users:vUsers}[ui.view]||vMonitor)();
+  $('#view').innerHTML=({dash:vDash,monitor:vMonitor,reports:vReports,afe:vAfe,rates:vRates,campaign:vCampaign,monova:vMon,invoices:vInv,data:vData,users:vUsers}[ui.view]||vMonitor)();
   $('#saveState').textContent=ui.dirty?'Unsaved changes':(ui.saved||'');$('#saveState').className=ui.dirty?'dirty':'msg';
   drawCharts();if(f){const el=document.getElementById(f);if(el&&el!==document.body)el.focus()}}
 
@@ -513,7 +609,7 @@ async function save(){if(!ui.dirty)return;const btn=$('#saveBtn');btn.disabled=t
   catch(err){ui.dirty=was;const c=String(err?.code||err?.message||err);if(SB&&/conflict|40001/.test(c+String(err?.code)))ui.conflict=true;ui.saved=SB&&/conflict/.test(c)?'Someone else saved since you loaded. Copy any edits, then press Reload.':/conflict/.test(c)?'Someone saved first; reloading their version':SB&&/not_allowed/.test(c)?'Your role is view only':SB?'Save failed: '+c:/not_writer|not_granted/.test(c)?'View only: you can\'t save this page':'Save failed, try again'}
   btn.disabled=false;render()}
 
-function route(){const h=location.hash.slice(1);ui.view=['dash','monitor','reports','afe','rates','campaign','monova','data','users'].includes(h)?h:'dash';ui.edit=ui.view==='reports'?ui.edit:null;render()}
+function route(){const h=location.hash.slice(1);ui.view=['dash','monitor','reports','afe','rates','campaign','monova','invoices','data','users'].includes(h)?h:'dash';ui.edit=ui.view==='reports'?ui.edit:null;render()}
 document.addEventListener('change',onChange);document.addEventListener('click',onClick);
 $('#saveBtn').addEventListener('click',save);
 window.addEventListener('hashchange',route);
