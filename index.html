@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drilling Cost Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style id="css">
+/* VOICE work: a cost engineer's well control sheet, dense and exact
+   IDEA the planning office's ruled well cost sheet with the depth-time curve pinned above it
+   PICTURE depth-time curve (plan, actual, forecast) large, cumulative cost curve beside it
+   COLOUR stone ground, white panels, black ink, brick for actual and overrun, blue for underrun
+   TYPE Schibsted Grotesk 800 for titles and figures, Schibsted Grotesk for text
+   LAYOUT laptop: black bar, finding title + KPI strip, two charts, ruled table; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5f5a54,#a8a199);--rule:light-dark(#d3cec6,#3a3530);--brick:light-dark(#c8371e,#f0694c);--blue:light-dark(#1f4f8f,#80aee8);--plan:light-dark(#141210,#d9d4cc);--soft:light-dark(#f3f1ed,#2a2622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.top{background:#141210;color:#f3f0ea;padding:10px max(3vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand{font-weight:800;font-size:18px;letter-spacing:-.01em;margin-right:auto}
+.brand small{font-weight:500;color:#b9b2a8;font-size:13px;margin-left:8px}
+.top select,.top button{background:#2a2622;color:#f3f0ea;border:1px solid #4a443d}
+nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:0 max(3vw,16px);background:#141210;border-top:1px solid #2e2a26}
+nav a{flex:none;white-space:nowrap;color:#cfc8be;text-decoration:none;padding:10px 14px;font-weight:500;font-size:15px;border-bottom:3px solid transparent}
+nav a.on{color:#fff;border-bottom-color:#f0694c}
+nav a:focus-visible{outline:2px solid #f0694c}
+.band{padding:clamp(18px,3vw,36px) max(3vw,16px);max-width:1320px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+h2{font-weight:700;font-size:19px;margin:0 0 10px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-bottom:18px}
+.kpi{background:var(--panel);padding:12px 14px}
+.k3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}.k3 .kpi b{font-size:20px}
+.wgrp{font-weight:700;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.wrow{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid var(--rule)}
+.wn{font-weight:500;white-space:nowrap}
+.wt{height:14px;position:relative}
+.wt u{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.wt u.o{background:var(--brick)}
+.wt s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--brick)}
+.wv{font-size:14px;white-space:nowrap;text-align:right;min-width:9.5em}
+.drow{display:grid;grid-template-columns:minmax(6em,10em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule)}
+.drow.tot{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
+.dn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt2{height:14px;position:relative;background:linear-gradient(var(--rule),var(--rule)) center/1px 100% no-repeat}
+.dt2 i{position:absolute;top:0;bottom:0;background:var(--blue)}
+.dt2 i.o{background:var(--brick)}
+.dv{font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border:1px solid currentColor;margin-left:4px;vertical-align:1px}
+.p-completed{color:var(--mute)}.p-drilling{color:var(--brick)}.p-suspended{color:var(--brick);border-style:dashed}.p-planned{color:var(--blue)}
+tr.sel td{background:var(--soft)}
+ul.notes{margin:0;padding-left:20px}ul.notes li{margin:4px 0}
+a{color:inherit}
+@media(max-width:600px){.wrow{grid-template-columns:1fr auto}.wt{grid-column:1/-1;grid-row:2}.k3 .kpi b{font-size:17px}}
+.kpi:last-child{grid-column:span var(--sp,1)}
+.mapg{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:10px}.mapg label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:3px}
+.filebtn{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ink)!important}.filebtn input{font-size:14px;min-height:0;border:0;padding:0}
+.row label.chk{flex-direction:row;align-self:center}
+.authp{max-width:520px}.authp form{display:grid;gap:12px}.authp label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:3px}
+.top #who{color:#cfc8be}
+.seg{display:flex}.seg button{min-height:36px;padding:4px 12px;font-weight:500}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#gantt{position:static;display:block;width:100%}
+@media(max-width:600px){.kpis:not(.k3) .kpi:last-child{grid-column:1/-1}.stack td:empty{display:none}}
+td.dt{white-space:nowrap}
+table.wide{min-width:1040px}
+table.xwide{min-width:1320px}
+.chk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chk input{min-height:0;flex:none;width:20px;height:20px}
+.chk.wrap{white-space:normal;align-items:flex-start}
+.sct td:first-child{min-width:15em}.sct td input{width:5.5em;min-width:0}
+.kpi b{display:block;font-weight:800;font-size:clamp(22px,2.4vw,28px);line-height:1.1;white-space:nowrap}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi i{font-style:normal;font-size:14px;display:block}
+.over{color:var(--brick)}.under{color:var(--blue)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-bottom:18px}
+.panel{background:var(--panel);border:1px solid var(--rule);padding:16px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Schibsted Grotesk",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+svg .gr{stroke:var(--rule);stroke-width:1}
+svg .lab{fill:var(--ink);font-weight:700}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin-bottom:6px}
+.leg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-weight:700;text-align:left;font-size:14px;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--rule);padding:6px 8px;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
+tr.grp td{font-weight:700;background:var(--soft);font-size:14px}
+.bar{height:10px;background:var(--soft);position:relative;min-width:80px}
+.bar u{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar u.o{background:var(--brick)}
+.bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--brick)}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);padding:7px 9px;min-height:40px;border-radius:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--brick);outline-offset:1px}
+td input,td select{width:100%;min-width:5em}
+td input.n{text-align:right;font-variant-numeric:tabular-nums}
+button{cursor:pointer;font-weight:700;padding:8px 14px}
+button.pri{background:var(--brick);border-color:var(--brick);color:#fff}
+button.ghost{background:transparent}
+button.x{padding:4px 10px;min-height:36px;color:var(--mute)}
+button:hover{filter:brightness(1.08)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.row label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:3px}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.dirty{color:#f0b9a8;font-size:14px}
+.msg{font-size:14px;color:#cfc8be}
+.edit{border:2px solid var(--brick);margin-bottom:18px}
+details summary{cursor:pointer;font-weight:700;padding:6px 0}
+textarea{width:100%;min-height:120px;font-size:13px}
+@media(max-width:600px){table.wide,table.xwide{min-width:0}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}.stack td.n{text-align:right}.fig{min-height:280px}}
+@media(prefers-reduced-motion:no-preference){.draw{stroke-dasharray:3000;stroke-dashoffset:3000;animation:dr 1.2s ease-out forwards}@keyframes dr{to{stroke-dashoffset:0}}}
+</style></head><body>
+<div id="shell">
+<header class="top"><div class="brand">Drilling cost control<small>AFE · DDR · cost tracking</small></div>
+<label class="msg" for="wellSel">Well</label><select id="wellSel" aria-label="Well"></select>
+<span id="saveState" class="msg"></span><button id="saveBtn" class="pri">Save</button><span id="who" class="msg"></span><button id="reloadBtn" class="ghost" data-a="reload" hidden>Reload</button><button id="outBtn" class="ghost" data-a="signout" hidden>Sign out</button></header>
+<nav id="nav"><a href="#dash" data-v="dash">Dashboard</a><a href="#monitor" data-v="monitor">Well monitor</a><a href="#reports" data-v="reports">Daily reports &amp; cost sheet</a><a href="#afe" data-v="afe">AFE &amp; plan</a><a href="#rates" data-v="rates">Contract rates</a><a href="#campaign" data-v="campaign">Campaign</a><a href="#monova" data-v="monova">MONOVA link</a><a href="#data" data-v="data">Data</a><a href="#users" data-v="users" id="navUsers" hidden>Users</a></nav>
+<main id="view"><div class="band"><h1>Loading cost sheet…</h1></div></main>
+</div>
+<script id="cfg" type="application/json">{"url": "https://sldwgqrmfmxgnilhcnfj.supabase.co", "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNsZHdncXJtZm14Z25pbGhjbmZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNjI5NTksImV4cCI6MjExMTkzODk1OX0.CSxoRRjLdPv8R113sSGtMLchNUuy7CFnyC_5T6IcWd8", "lib": "supabase.js"}</script>
+<script id="state" type="application/json">{"v": 3, "currency": "USD", "gap": 2, "scenSel": 0, "contracts": [], "wells": [], "campaign": [], "scen": []}</script>
+<script id="app">
+{
+const S=JSON.parse(document.getElementById('state').textContent);
+const SHELL=document.getElementById('shell').outerHTML;
+const HEAD='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drilling Cost Control</title><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">';
+const CATS=[['Rig','Direct'],['DD / MWD / LWD','Direct'],['Mud & fluids','Direct'],['Cementing','Direct'],['Casing & tubulars','Direct'],['Bits','Direct'],['Wellhead','Direct'],['Logging','Direct'],['Completion','Direct'],['Well services','Direct'],['Logistics','Allocated'],['Overhead','Allocated'],['Contingency','Contingency']];
+const UNITS={day:'per day',hr:'per hour',m:'per metre',ea:'each',lump:'lump sum',m3:'per m³',bbl:'per bbl',sx:'per sack',MT:'per tonne',L:'per litre'};
+const STATUS=['Planned','Drilling','Suspended','Completed'];
+const ui={imp:null,well:null,view:'monitor',edit:null,dirty:false,art:null,dl:null,del:null,out:''};
+try{ui.well=localStorage.getItem('dcc-well')}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const usd=v=>{const a=Math.abs(v),s=v<0?'−':'';return s+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?Math.round(a/1e3).toLocaleString('en-US')+'k':Math.round(a).toLocaleString('en-US'))};
+const sgn=v=>(v>0?'+':'')+usd(v);
+const full=v=>Math.round(v).toLocaleString('en-US');
+const m1=v=>(Math.round(v*10)/10).toLocaleString('en-US');
+const con=id=>S.contracts.find(c=>c.id===id);
+const W_=()=>S.wells.find(w=>w.id===ui.well);
+const lineAmt=l=>{if(l.c){const c=con(l.c);return c?c.rate*num(l.q):0}return num(l.amt)};
+const lineCat=l=>l.c?(con(l.c)?.cat||'Well services'):(l.cat||'Well services');
+const isTime=l=>{const c=con(l.c||l.ref);return !!(c&&(c.unit==='day'||c.unit==='hr'))};
+const afeDays=w=>w.plan.length?num(w.plan[w.plan.length-1].t):0;
+const planTD=w=>Math.max(0,...w.plan.map(p=>num(p.d)));
+const afeAmt=(w,l)=>l.b==='day'?(con(l.c)?.rate||0)*num(l.q||1)*afeDays(w):l.b==='qty'?(con(l.c)?.rate||0)*num(l.q):num(l.amt);
+const uid=p=>p+Math.random().toString(36).slice(2,8);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDay=s=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const td=(l,v,c)=>`<td data-l="${esc(l)}"${c?` class="${c}"`:''}>${v}</td>`;
+const catOpts=sel=>CATS.map(([c])=>`<option${c===sel?' selected':''}>${esc(c)}</option>`).join('');
+const conOpts=(sel,filter)=>S.contracts.filter(filter||(()=>true)).map(c=>`<option value="${esc(c.id)}"${c.id===sel?' selected':''}>${esc(c.item)}</option>`).join('');
+const inp=(o,k,v,cls,type)=>`<input id="${o}-${k}" data-o="${o}" data-k="${k}" value="${esc(v)}"${type?` type="${type}"`:''}${cls?` class="${cls}" inputmode="decimal"`:''} aria-label="${esc(k)}">`;
+
+function depthAt(w,t){const p=w.plan;if(!p.length)return 0;if(t<=p[0].t)return num(p[0].d);for(let i=1;i<p.length;i++){if(t<=p[i].t){const a=p[i-1],b=p[i],f=b.t>a.t?(t-a.t)/(b.t-a.t):1;return num(a.d)+(b.d-a.d)*f}}return num(p[p.length-1].d)}
+function dayAtDepth(w,d){const p=w.plan;if(d<=0)return 0;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];if(b.d>a.d&&d>=a.d&&d<=b.d)return a.t+(b.t-a.t)*(d-a.d)/(b.d-a.d)}return d>=planTD(w)?(p.find(x=>x.d>=planTD(w))?.t||afeDays(w)):afeDays(w)}
+
+function calc(w){
+  const r=[...w.ddr].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  let cum=0;const rows=r.map((d,i)=>{const cost=d.lines.reduce((s,l)=>s+lineAmt(l),0);cum+=cost;return{d,day:i+1,cost,cum,prog:num(d.depth)-(i?num(r[i-1].depth):0)}});
+  const cats={};const K=c=>cats[c]||(cats[c]={g:(CATS.find(x=>x[0]===c)||[0,'Direct'])[1],afeT:0,afeF:0,actT:0,actF:0,rate:0,keepF:0});
+  CATS.forEach(([c])=>K(c));
+  w.afe.forEach(l=>{const k=K(l.cat),a=afeAmt(w,l);if(l.b==='day')k.afeT+=a;else{k.afeF+=a;if(!l.x)k.keepF+=a}});
+  r.forEach(d=>d.lines.forEach(l=>{const k=K(lineCat(l));isTime(l)?k.actT+=lineAmt(l):k.actF+=lineAmt(l)}));
+  const rec=r.slice(-3);rec.forEach(d=>d.lines.forEach(l=>{if(isTime(l))K(lineCat(l)).rate+=lineAmt(l)/rec.length}));
+  const n=r.length,depth=n?num(r[n-1].depth):0,days=afeDays(w),tdp=planTD(w),done=w.status==='Completed';
+  const pDay=dayAtDepth(w,depth),perf=done||!n||pDay<=0?1:Math.min(1.5,Math.max(.6,n/pDay));
+  const rem=done?0:Math.max(0,days-pDay)*perf;
+  let afe=0,act=0,fc=0,timeAFE=0;
+  Object.entries(cats).forEach(([c,k])=>{k.afe=k.afeT+k.afeF;k.act=k.actT+k.actF;k.fc=done?k.act:k.act+k.rate*rem+(c==='Contingency'?0:Math.max(0,k.keepF-k.actF));afe+=k.afe;act+=k.act;fc+=k.fc;timeAFE+=k.afeT});
+  const fixAFE=afe-timeAFE;
+  const planCost=t=>days?timeAFE*Math.min(t,days)/days+(tdp?fixAFE*depthAt(w,t)/tdp:0):0;
+  const fcPts=[[n,depth]];if(!done)w.plan.forEach(p=>{if(p.t>pDay)fcPts.push([n+(p.t-pDay)*perf,num(p.d)])});
+  const npt=r.reduce((s,d)=>s+num(d.npt),0);
+  return{r,rows,cats,n,depth,days,tdp,pDay,perf,rem,afe,act,fc,fcDays:n+rem,planCost,fcPts,npt,done};
+}
+
+function ticks(max,n){const raw=max/n,p=Math.pow(10,Math.floor(Math.log10(raw||1))),f=raw/p,st=(f<1.5?1:f<3?2:f<7?5:10)*p,o=[];for(let v=0;v<=max+1e-9;v+=st)o.push(+v.toFixed(6));return o}
+function chart(id,o){const s=document.getElementById(id);if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const sm=W<520,m={l:sm?48:62,r:sm?14:24,t:14,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const x0=o.xmin||0,X=v=>m.l+(v-x0)/(o.xmax-x0)*iw,Y=v=>o.inv?m.t+v/o.ymax*ih:m.t+ih-v/o.ymax*ih;let g='';
+  ticks(o.ymax,sm?4:6).forEach(v=>{g+=`<line class="gr" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${o.yf(v)}</text>`});
+  (o.xt||ticks(o.xmax,sm?4:8).map(v=>[v,v])).forEach(([v,t])=>{g+=`<text x="${X(v)}" y="${H-8}" text-anchor="middle">${esc(t)}</text>`});(o.vl||[]).forEach(h=>{g+=`<line x1="${X(h.v)}" x2="${X(h.v)}" y1="${m.t}" y2="${m.t+ih}" stroke="var(--mute)" stroke-dasharray="2 3"/>`});
+  (o.hl||[]).forEach(h=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(h.v)}" y2="${Y(h.v)}" stroke="var(--blue)" stroke-dasharray="2 4" stroke-width="1.5"/><text x="${m.l+6}" y="${Y(h.v)-6}" class="lab">${esc(h.t)}</text>`});
+  o.series.forEach(sr=>{if(sr.pts.length<2)return;g+=`<path class="${sr.anim?'draw':''}" d="${sr.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${sr.col}" stroke-width="${sr.w||2.5}"${sr.dash?` stroke-dasharray="${sr.dash}"`:''} stroke-linejoin="round"/>`});
+  if(o.mark){const [x,y]=o.mark.p,px=X(x),py=Y(y),right=px>m.l+iw*.6;g+=`<circle cx="${px}" cy="${py}" r="5" fill="var(--brick)" stroke="var(--panel)" stroke-width="2"/><text class="lab" x="${px+(right?-10:10)}" y="${py+(o.inv?-10:-12)}" text-anchor="${right?'end':'start'}">${esc(o.mark.t)}</text>`}
+  s.innerHTML=g}
+
+function drawCharts(){if(ui.view==='dash'){const aw=campCalc().active.find(x=>x.w);if(aw){const w=aw.w,c=aw.c;chart('dDepth',{xmax:Math.ceil(Math.max(c.days,c.fcDays,1)*1.06),ymax:Math.max(c.tdp,c.depth,100)*1.05,inv:true,yf:v=>full(v),series:[{pts:w.plan.map(p=>[num(p.t),num(p.d)]),col:'var(--plan)',w:2},{pts:c.fcPts,col:'var(--brick)',dash:'6 5',w:2},{pts:[[0,0],...c.rows.map(x=>[x.day,num(x.d.depth)])],col:'var(--brick)',w:3.5}],mark:c.n?{p:[c.n,c.depth],t:full(c.depth)+' m'}:null})}drawSched();return}
+  const w=W_();if(!w||ui.view!=='monitor')return;const c=calc(w);const xmax=Math.ceil(Math.max(c.days,c.fcDays,c.n,1)*1.06);
+  chart('cDepth',{xmax,ymax:Math.max(c.tdp,c.depth,100)*1.05,inv:true,yf:v=>full(v),series:[{pts:w.plan.map(p=>[num(p.t),num(p.d)]),col:'var(--plan)',w:2},{pts:c.fcPts,col:'var(--brick)',dash:'6 5',w:2},{pts:[[0,0],...c.rows.map(x=>[x.day,num(x.d.depth)])],col:'var(--brick)',w:3.5,anim:1}],mark:c.n?{p:[c.n,c.depth],t:`Day ${c.n}: ${full(c.depth)} m`}:null});
+  const pc=[];for(let t=0;t<=c.days+1e-9;t+=Math.max(c.days/60,.1))pc.push([t,c.planCost(t)]);pc.push([c.days,c.afe]);
+  const fcEnd=c.fcDays;const fcC=[[c.n,c.act],[fcEnd,c.fc]];
+  chart('cCost',{xmax,ymax:Math.max(c.afe,c.fc,c.act,1)*1.12,yf:v=>usd(v),hl:[{v:c.afe,t:'AFE '+usd(c.afe)}],series:[{pts:pc,col:'var(--plan)',w:2},{pts:fcC,col:'var(--brick)',dash:'6 5',w:2},{pts:[[0,0],...c.rows.map(x=>[x.day,x.cum])],col:'var(--brick)',w:3.5,anim:1}],mark:c.n?{p:[c.n,c.act],t:usd(c.act)+' spent'}:null})}
+
+function vMonitor(){const w=W_();if(!w)return '<div class="band"><h1>No well yet</h1><p>Add one on the AFE &amp; plan tab.</p></div>';const c=calc(w);const v=c.fc-c.afe;const ahead=c.pDay-c.n;const plan2d=c.planCost(c.n);
+  const title=c.n?`${esc(w.name)} is forecast to finish at ${usd(c.fc)}, ${usd(Math.abs(v))} ${v<=0?'under':'over'} its AFE`:`${esc(w.name)} has an AFE of ${usd(c.afe)} over ${m1(c.days)} days`;
+  const catRows=Object.entries(c.cats).filter(([,k])=>k.afe||k.act||k.fc).map(([n,k])=>{const pct=k.afe?Math.min(100,k.act/k.afe*100):100,fpos=k.afe?Math.min(100,k.fc/Math.max(k.afe,1)*100):0,vv=k.fc-k.afe;return `<tr>${td('Category',esc(n))}${td('Type',k.g)}${td('AFE',usd(k.afe),'n')}${td('Actual to date',usd(k.act),'n')}${td('Forecast',usd(k.fc),'n')}${td('Variance',`<span class="${vv>0?'over':'under'}">${sgn(vv)}</span>`,'n')}${td('Spent of AFE',`<div class="bar" title="${Math.round(pct)}% of AFE spent"><u class="${k.act>k.afe?'o':''}" style="width:${pct}%"></u><s style="left:${Math.min(fpos,99)}%"></s></div>`)}</tr>`}).join('');
+  return `<div class="band"><h1>${title}</h1><p class="sub">${esc(w.rig)} · spud ${esc(w.spud)} · ${esc(w.status)} · AFE ${esc(w.afeNo||'')} · day ${c.n} of ${m1(c.days)} planned</p>
+  <div class="kpis">
+   <div class="kpi"><span>Cost to date</span><b>${usd(c.act)}</b><i class="${c.act>plan2d?'over':'under'}">${sgn(c.act-plan2d)} vs plan at day ${c.n}</i></div>
+   <div class="kpi"><span>Forecast at completion</span><b>${usd(c.fc)}</b><i class="${v>0?'over':'under'}">${sgn(v)} vs AFE ${usd(c.afe)}</i></div>
+   <div class="kpi"><span>Days, forecast</span><b>${m1(c.fcDays)}</b><i class="${c.fcDays>c.days?'over':'under'}">${c.fcDays>c.days?'+':''}${m1(c.fcDays-c.days)} vs ${m1(c.days)} AFE days</i></div>
+   <div class="kpi"><span>Depth, m MD</span><b>${full(c.depth)}</b><i class="${ahead<0?'over':'under'}">${m1(Math.abs(ahead))} days ${ahead>=0?'ahead of':'behind'} plan · TD ${full(c.tdp)}</i></div>
+   <div class="kpi"><span>Non-productive time</span><b>${m1(c.npt)} h</b><i>${c.n?m1(c.npt/(c.n*24)*100):0}% of rig time</i></div>
+  </div>
+  <div class="grid2">
+   <div class="panel"><h2>Depth (m MD) vs days</h2><div class="leg"><span><i style="border-color:var(--plan)"></i>Plan</span><span><i style="border-color:var(--brick)"></i>Actual (DDR)</span><span><i style="border-color:var(--brick);border-top-style:dashed"></i>Forecast</span></div><div class="fig"><svg id="cDepth" role="img" aria-label="Depth versus days, plan, actual and forecast"></svg></div></div>
+   <div class="panel"><h2>Cumulative cost (USD) vs days</h2><div class="leg"><span><i style="border-color:var(--plan)"></i>AFE phased</span><span><i style="border-color:var(--brick)"></i>Actual</span><span><i style="border-color:var(--brick);border-top-style:dashed"></i>Forecast</span></div><div class="fig"><svg id="cCost" role="img" aria-label="Cumulative cost versus days"></svg></div></div>
+  </div>
+  ${timeCons(w,c)}
+  <div class="panel"><h2>Cost by category: AFE, actual and forecast</h2><div class="scroll"><table class="stack"><thead><tr><th>Category</th><th>Type</th><th class="n">AFE</th><th class="n">Actual to date</th><th class="n">Forecast</th><th class="n">Variance</th><th>Spent of AFE <span style="color:var(--brick)">| forecast</span></th></tr></thead><tbody>${catRows}
+  <tr class="tot">${td('Category','Total')}${td('Type','')}${td('AFE',usd(c.afe),'n')}${td('Actual to date',usd(c.act),'n')}${td('Forecast',usd(c.fc),'n')}${td('Variance',`<span class="${v>0?'over':'under'}">${sgn(v)}</span>`,'n')}${td('','')}</tr></tbody></table></div>
+  <p class="note">Trend forecast: the rest of the depth-time plan from today's depth, scaled by pace so far (${m1(c.perf*100)}% of planned time, kept between 60% and 150%), costed at the average daily rate of the last 3 reports, plus AFE material and lump-sum items not yet charged. AFE lines marked "Drop" and contingency are left out.</p></div></div>`}
+
+function vReports(){const w=W_();if(!w)return '';const c=calc(w);let ed='';
+  if(ui.edit){const d=ui.edit.d;const tot=d.lines.reduce((s,l)=>s+lineAmt(l),0);
+   ed=`<div class="panel edit"><h2>${ui.edit.i<0?'New daily report':'Edit report '+esc(d.date)}</h2><div class="row"><label>Date<input type="date" id="e-date" data-o="e" data-k="date" value="${esc(d.date)}"></label><label>Depth at 24:00, m MD<input id="e-depth" data-o="e" data-k="depth" value="${esc(d.depth)}" inputmode="decimal"></label><label>NPT, hours<input id="e-npt" data-o="e" data-k="npt" value="${esc(d.npt)}" inputmode="decimal"></label></div>
+   <label class="note" for="e-ops">Operations summary</label><textarea id="e-ops" data-o="e" data-k="ops" style="min-height:60px;font-size:16px">${esc(d.ops)}</textarea>
+   <h2 style="margin-top:14px">Cost lines</h2><div class="scroll"><table class="stack"><thead><tr><th>Contract item or category</th><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount, USD</th><th></th></tr></thead><tbody>${d.lines.map((l,i)=>{const cc=l.c?con(l.c):null;return `<tr>${td('Item',`<select id="e-l${i}" data-o="e" data-k="lines.${i}.c"><option value="">Other cost (manual)</option>${conOpts(l.c)}</select>${l.c?'':`<select id="e-l${i}cat" data-o="e" data-k="lines.${i}.cat" style="margin-top:4px">${catOpts(l.cat)}</select>`}`)}${td('Description',l.c?esc(cc?.vendor+' · '+UNITS[cc?.unit]):inp('e','lines.'+i+'.d',l.d||''))}${td('Qty',l.c?inp('e','lines.'+i+'.q',l.q,'n'):'')}${td('Rate',cc?full(cc.rate):'','n')}${td('Amount',l.c?full(lineAmt(l)):inp('e','lines.'+i+'.amt',l.amt,'n'),'n')}${td('',`<button class="x" data-a="eDel" data-i="${i}" aria-label="Remove line">Remove</button>`)}</tr>`}).join('')}<tr class="tot">${td('','Day total')}${td('','')}${td('','')}${td('','')}${td('Day total',full(tot),'n')}${td('','')}</tr></tbody></table></div>
+   <div class="row" style="margin-top:12px"><button data-a="eAdd">Add cost line</button><button data-a="eDaily" class="ghost">Add all daily-rate contracts</button><span style="flex:1"></span><button data-a="eCancel" class="ghost">Cancel</button><button data-a="eSave" class="pri">Save report</button></div></div>`}
+  const list=[...c.rows].reverse().map(x=>`<tr>${td('Day',x.day,'n')}${td('Date',esc(x.d.date),'dt')}${td('Depth, m',full(num(x.d.depth)),'n')}${td('Progress, m',full(x.prog),'n')}${td('NPT, h',m1(num(x.d.npt)),'n')}${td('Operations',esc(x.d.ops))}${td('Day cost',full(x.cost),'n')}${td('Cumulative',full(x.cum),'n')}${td('',`<button class="x" data-a="rEdit" data-date="${esc(x.d.date)}">Edit</button>`)}</tr>`).join('');
+  const used=CATS.map(x=>x[0]).filter(k=>c.rows.some(x=>x.d.lines.some(l=>lineCat(l)===k)));
+  const sheet=c.rows.map(x=>`<tr><td class="n">${x.day}</td><td class="dt">${esc(x.d.date)}</td>${used.map(k=>`<td class="n">${usd(x.d.lines.filter(l=>lineCat(l)===k).reduce((s,l)=>s+lineAmt(l),0))}</td>`).join('')}<td class="n"><b>${usd(x.cost)}</b></td><td class="n">${usd(x.cum)}</td><td class="n">${usd(c.planCost(x.day))}</td></tr>`).join('');
+  return `<div class="band"><div class="row" style="justify-content:space-between;align-items:center"><div><h1>Daily reports for ${esc(w.name)}</h1><p class="sub" style="margin:0">${c.n} reports · ${usd(c.act)} spent · last depth ${full(c.depth)} m. Each report prices its cost lines from the contract rate card.</p></div><button class="pri" data-a="rNew">New daily report</button></div>${ed}
+  <div class="panel" style="margin-bottom:18px"><h2>Reports, newest first</h2><div class="scroll"><table class="stack"><thead><tr><th class="n">Day</th><th>Date</th><th class="n">Depth, m</th><th class="n">Progress, m</th><th class="n">NPT, h</th><th>Operations</th><th class="n">Day cost</th><th class="n">Cumulative</th><th></th></tr></thead><tbody>${list||'<tr><td colspan="9">No reports yet. Add the first one with New daily report.</td></tr>'}</tbody></table></div></div>
+  <div class="panel"><h2>Cost sheet by category, USD</h2><div class="scroll"><table><thead><tr><th class="n">Day</th><th>Date</th>${used.map(k=>`<th class="n">${esc(k)}</th>`).join('')}<th class="n">Day total</th><th class="n">Cumulative</th><th class="n">AFE plan to day</th></tr></thead><tbody>${sheet}<tr class="tot"><td></td><td>Total</td>${used.map(k=>`<td class="n">${usd(c.cats[k].act)}</td>`).join('')}<td class="n">${usd(c.act)}</td><td></td><td class="n">${usd(c.planCost(c.n))}</td></tr></tbody></table></div>${ui.dl?'<div class="row" style="margin:12px 0 0"><button data-a="csv">Download cost sheet CSV</button></div>':''}</div></div>`}
+
+function vAfe(){const w=W_();if(!w)return `<div class="band"><h1>No wells</h1><button class="pri" data-a="wNew">Add a well</button></div>`;const c=calc(w);
+  const plan=w.plan.map((p,i)=>`<tr>${td('Day',inp('w','plan.'+i+'.t',p.t,'n'))}${td('Depth, m',inp('w','plan.'+i+'.d',p.d,'n'))}${td('Activity ending here',inp('w','plan.'+i+'.a',p.a))}${td('',`<button class="x" data-a="pDel" data-i="${i}">Remove</button>`)}</tr>`).join('');
+  const lines=w.afe.map((l,i)=>`<tr>${td('Category',`<select id="w-afe${i}cat" data-o="w" data-k="afe.${i}.cat">${catOpts(l.cat)}</select>`)}${td('Basis',`<select id="w-afe${i}b" data-o="w" data-k="afe.${i}.b"><option value="day"${l.b==='day'?' selected':''}>Daily rate × AFE days</option><option value="qty"${l.b==='qty'?' selected':''}>Rate × quantity</option><option value="fixed"${l.b==='fixed'?' selected':''}>Fixed amount</option></select>`)}${td('Contract item / description',l.b==='fixed'?inp('w','afe.'+i+'.d',l.d||''):`<select id="w-afe${i}c" data-o="w" data-k="afe.${i}.c">${conOpts(l.c,x=>l.b==='day'?x.unit==='day':x.unit!=='day')}</select>`)}${td('Qty',l.b==='fixed'?'':inp('w','afe.'+i+'.q',l.q??1,'n'))}${td('Amount, USD',l.b==='fixed'?inp('w','afe.'+i+'.amt',l.amt,'n'):full(afeAmt(w,l)),'n')}${td('Forecast',`<label class="chk"><input type="checkbox" id="w-afe${i}x" data-o="w" data-k="afe.${i}.x"${l.x?' checked':''}>Drop</label>`)}${td('',`<button class="x" data-a="aDel" data-i="${i}">Remove</button>`)}</tr>`).join('');
+  const bycat=Object.entries(c.cats).filter(([,k])=>k.afe).map(([n,k])=>`<tr>${td('Category',esc(n))}${td('Type',k.g)}${td('Time-based',usd(k.afeT),'n')}${td('Material / lump',usd(k.afeF),'n')}${td('Total',usd(k.afe),'n')}${td('Share',m1(k.afe/c.afe*100)+'%','n')}</tr>`).join('');
+  return `<div class="band"><h1>${esc(w.name)} AFE: ${usd(c.afe)} over ${m1(c.days)} days to ${full(c.tdp)} m</h1><p class="sub">${w.afeNo?esc(w.afeNo)+'. ':''}Daily-rate lines price themselves from the plan's AFE days, so changing the depth-time plan or a contract rate re-prices the AFE.</p>
+  <div class="panel" style="margin-bottom:18px"><h2>Well</h2><div class="row"><label>Well name${inp('w','name',w.name)}</label><label>AFE no.${inp('w','afeNo',w.afeNo||'')}</label><label>Rig${inp('w','rig',w.rig)}</label><label>Spud date<input type="date" id="w-spud" data-o="w" data-k="spud" value="${esc(w.spud)}"></label><label>Status<select id="w-status" data-o="w" data-k="status">${STATUS.map(s=>`<option${s===w.status?' selected':''}>${s}</option>`).join('')}</select></label></div><div class="row"><button data-a="wNew">Add well (copy this plan &amp; AFE)</button><button class="ghost" data-a="wDel">${ui.del===w.id?'Click again to delete '+esc(w.name):'Delete well'}</button></div></div>
+  <div class="grid2"><div class="panel"><h2>Depth-time plan</h2><div class="scroll"><table class="stack"><thead><tr><th>Day</th><th>Depth, m</th><th>Activity ending here</th><th></th></tr></thead><tbody>${plan}</tbody></table></div><div class="row" style="margin-top:10px"><button data-a="pAdd">Add plan point</button></div></div>
+  <div class="panel"><h2>AFE by category</h2><div class="scroll"><table class="stack"><thead><tr><th>Category</th><th>Type</th><th class="n">Time-based</th><th class="n">Material / lump</th><th class="n">Total</th><th class="n">Share</th></tr></thead><tbody>${bycat}<tr class="tot">${td('','Total')}${td('','')}${td('','')}${td('','')}${td('Total',usd(c.afe),'n')}${td('','100%','n')}</tr></tbody></table></div></div></div>
+  <div class="panel"><h2>AFE lines</h2><div class="scroll"><table class="stack wide"><thead><tr><th>Category</th><th>Basis</th><th>Contract item / description</th><th class="n">Qty</th><th class="n">Amount, USD</th><th>In forecast</th><th></th></tr></thead><tbody>${lines}<tr class="tot">${td('','Total AFE')}${td('','')}${td('','')}${td('','')}${td('Total',full(c.afe),'n')}${td('','')}${td('','')}</tr></tbody></table></div><div class="row" style="margin-top:10px"><button data-a="aAdd" data-b="day">Add daily-rate line</button><button data-a="aAdd" data-b="qty">Add rate × qty line</button><button data-a="aAdd" data-b="fixed">Add fixed line</button></div></div></div>`}
+
+function vRates(){const rows=S.contracts.map((c,i)=>{const n=S.wells.reduce((s,w)=>s+w.afe.filter(l=>l.c===c.id).length+w.ddr.reduce((a,d)=>a+d.lines.filter(l=>l.c===c.id).length,0),0);return `<tr>${td('Item',inp('c',i+'.item',c.item))}${td('Contractor',inp('c',i+'.vendor',c.vendor))}${td('Contract no.',inp('c',i+'.cno',c.cno))}${td('Category',`<select id="c-${i}cat" data-o="c" data-k="${i}.cat">${catOpts(c.cat)}</select>`)}${td('Unit',`<select id="c-${i}unit" data-o="c" data-k="${i}.unit">${Object.entries(UNITS).map(([k,v])=>`<option value="${k}"${k===c.unit?' selected':''}>${v}</option>`).join('')}</select>`)}${td('Rate, USD',inp('c',i+'.rate',c.rate,'n'))}${td('Used',n,'n')}${td('',n?'':`<button class="x" data-a="cDel" data-i="${i}">Remove</button>`)}</tr>`}).join('');
+  const spread=S.contracts.filter(c=>c.unit==='day').reduce((s,c)=>s+num(c.rate),0);
+  return `<div class="band"><h1>Contract rate card: ${usd(spread)} a day spread</h1><p class="sub">Every AFE line and daily report cost line prices from these rates. Items in use can't be removed.</p><div class="panel"><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Contractor</th><th>Contract no.</th><th>Category</th><th>Unit</th><th class="n">Rate, USD</th><th class="n">Used</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="row" style="margin-top:10px"><button data-a="cAdd">Add contract item</button></div></div></div>`}
+
+const KST=['Completed','Suspended','Drilling','Planned'];
+function campCalc(){S.scen=S.scen||[];const rows=S.campaign.map((r,i)=>{const w=r.well&&S.wells.find(x=>x.id===r.well);
+  if(w){const c=calc(w);return{r,i,w,c,a:c.afe,f:c.fc,st:w.status,spent:c.act,prog:w.status==='Completed'?1:c.tdp?Math.min(1,c.depth/c.tdp):0,ad:c.days,fd:c.fcDays,live:1}}
+  const st=r.st||'Planned',a=num(r.afe)*1e6,f=num(r.act)*1e6;return{r,i,a,f,st,spent:st==='Completed'||st==='Suspended'?f:0,prog:st==='Planned'?0:st==='Drilling'?.5:1,ad:num(r.ad),fd:num(r.fd)}});
+  const afe=rows.reduce((s,x)=>s+x.a,0),base=rows.reduce((s,x)=>s+x.f,0),spent=rows.reduce((s,x)=>s+x.spent,0);
+  const sel=S.scen[S.scenSel||0],extra=sel?num(sel.cost)*1e6:0,fc=base+extra;
+  const dRows=rows.filter(x=>x.ad||x.fd),ad=dRows.reduce((s,x)=>s+x.ad,0),fd=dRows.reduce((s,x)=>s+x.fd,0);
+  const done=rows.filter(x=>x.st==='Completed').length,active=rows.filter(x=>x.st==='Drilling');
+  return{rows,afe,base,spent,sel,extra,fc,ad,fd,done,active,v:fc-afe}}
+const pill=s=>`<span class="pill p-${esc(s).toLowerCase()}">${esc(s)}</span>`;
+function vDash(){const k=campCalc();const pct=k.afe?k.v/k.afe*100:0;
+  const scale=Math.max(...k.rows.map(x=>Math.max(x.a,x.f)),1);
+  let grp='';const wellRows=k.rows.map(x=>{let h='';if(x.r.grp!==grp){grp=x.r.grp;h=`<div class="wgrp">${esc(grp)}</div>`}const v=x.f-x.a,over=v>0;
+    return h+`<div class="wrow"><div class="wn">${x.w?`<a href="#monitor" data-a="goWell" data-w="${esc(x.w.id)}">${esc(x.r.name)}</a>`:esc(x.r.name)} ${pill(x.st)}</div><div class="wt"><u class="${over?'o':''}" style="width:${x.f/scale*100}%"></u>${x.a?`<s style="left:${x.a/scale*100}%" title="AFE"></s>`:''}</div><div class="wv n"><b>${(x.f/1e6).toFixed(2)}</b> <span class="${x.a?(over?'over':'under'):'over'}">${x.a?sgn(v):'unbudgeted'}</span></div></div>`}).join('');
+  const vs=[...k.rows.filter(x=>Math.abs(x.f-x.a)>500).map(x=>({n:x.r.name,v:x.f-x.a})),...(k.sel?[{n:k.sel.item||k.sel.name,v:k.extra}]:[])];const vm=Math.max(...vs.map(x=>Math.abs(x.v)),1);
+  const div=vs.map(x=>`<div class="drow"><div class="dn">${esc(x.n)}</div><div class="dt2"><i style="${x.v>0?`left:50%;width:${x.v/vm*50}%`:`right:50%;width:${-x.v/vm*50}%`}" class="${x.v>0?'o':''}"></i></div><div class="dv n ${x.v>0?'over':'under'}">${sgn(x.v)}</div></div>`).join('')+`<div class="drow tot"><div class="dn">Campaign</div><div class="dt2"></div><div class="dv n ${k.v>0?'over':'under'}">${sgn(k.v)}</div></div>`;
+  const sc=S.scen.map((s,i)=>{const t=k.base+num(s.cost)*1e6,v=t-k.afe;return `<tr${i===(S.scenSel||0)?' class="sel"':''}>${td('Case',`<label class="chk wrap"><input type="radio" name="sc" data-a="scSel" data-i="${i}"${i===(S.scenSel||0)?' checked':''}>${esc(s.name)}</label>`)}${td('Added cost, MMUSD',inp('s',i+'.cost',s.cost,'n'))}${td('Campaign total',usd(t),'n')}${td('vs AFE',`<span class="${v>0?'over':'under'}">${sgn(v)} (${(v/k.afe*100).toFixed(1)}%)</span>`,'n')}</tr>`}).join('');
+  const prog=k.rows.map(x=>`<tr>${td('Well',x.w?`<a href="#monitor" data-a="goWell" data-w="${esc(x.w.id)}">${esc(x.r.name)}</a>`:esc(x.r.name))}${td('Status',pill(x.st))}${td('Progress',`<div class="bar"><u style="width:${x.prog*100}%"></u></div>`)}${td('AFE days',x.ad?m1(x.ad):'','n')}${td('Forecast days',x.fd?m1(x.fd):'','n')}${td('Spent',x.spent?usd(x.spent):'','n')}${td('Note',esc(x.w?`Day ${x.c.n}, ${full(x.c.depth)} of ${full(x.c.tdp)} m`:x.r.rem||''))}</tr>`).join('');
+  const aw=k.active.find(x=>x.w);let act='';if(aw){const c=aw.c;act=`<div class="panel"><h2>Drilling now: ${esc(aw.w.name)}, day ${c.n}</h2><div class="kpis k3"><div class="kpi"><span>Depth</span><b>${full(c.depth)} m</b><i>${m1(Math.abs(c.pDay-c.n))} days ${c.pDay>=c.n?'ahead':'behind'}</i></div><div class="kpi"><span>Spent</span><b>${usd(c.act)}</b><i>of ${usd(c.afe)} AFE</i></div><div class="kpi"><span>Forecast</span><b>${usd(c.fc)}</b><i class="${c.fc>c.afe?'over':'under'}">${sgn(c.fc-c.afe)}</i></div></div><div class="fig" style="min-height:240px"><svg id="dDepth" role="img" aria-label="Active well depth versus days"></svg></div><p class="note"><a href="#monitor" data-a="goWell" data-w="${esc(aw.w.id)}">Open the well monitor</a> for cost by category and daily reports.</p></div>`}
+  const notes=k.rows.filter(x=>x.r.rem).map(x=>`<li><b>${esc(x.r.name)}:</b> ${esc(x.r.rem)}</li>`).join('');
+  return `<div class="band"><h1>ADD campaign is forecast at ${usd(k.fc)}, ${usd(Math.abs(k.v))} ${k.v>0?'over':'under'} its ${usd(k.afe)} AFE</h1><p class="sub">Management case: ${esc(k.sel?.name||'base forecast')}. ${k.done} of ${k.rows.length} wells completed${k.active.length?', '+k.active.map(x=>esc(x.r.name)).join(', ')+' drilling':''}. Figures in USD.</p>
+  <div class="kpis">
+   <div class="kpi"><span>Campaign AFE</span><b>${usd(k.afe)}</b><i>${k.rows.filter(x=>x.a).length} budgeted wells</i></div>
+   <div class="kpi"><span>Forecast at completion</span><b>${usd(k.fc)}</b><i class="${k.v>0?'over':'under'}">${sgn(k.v)} (${pct>0?'+':''}${pct.toFixed(1)}%)</i></div>
+   <div class="kpi"><span>Spent to date</span><b>${usd(k.spent)}</b><i>${k.afe?Math.round(k.spent/k.afe*100):0}% of AFE</i></div>
+   <div class="kpi"><span>Wells completed</span><b>${k.done} of ${k.rows.length}</b><i>${k.rows.filter(x=>x.st==='Planned').length} planned, ${k.rows.filter(x=>x.st==='Suspended').length} suspended</i></div>
+   <div class="kpi"><span>Rig days, current batch</span><b>${m1(k.fd)}</b><i class="${k.fd>k.ad?'over':'under'}">${k.fd>k.ad?'+':''}${m1(k.fd-k.ad)} vs ${m1(k.ad)} AFE days</i></div>
+  </div>
+  <div class="grid2">
+   <div class="panel"><h2>Forecast cost by well, MMUSD</h2><div class="leg"><span><i style="border-color:var(--ink)"></i>Forecast, under AFE</span><span><i style="border-color:var(--brick)"></i>Over AFE</span><span><i style="border:0;border-left:2px solid var(--brick);height:12px;width:2px"></i>AFE</span></div>${wellRows}</div>
+   <div class="panel"><h2>Where the variance comes from</h2><p class="note" style="margin:0 0 8px">Forecast minus AFE by well. Left of centre saves money, right of centre overruns.</p>${div}</div>
+  </div>
+  ${vSched(sched())}
+  <div class="grid2">
+   <div class="panel"><h2>ADD-15 decision: campaign outcome by case</h2><p class="note" style="margin:0 0 8px">Pick the case management is reporting. It sets the headline and the variance above.</p><div class="scroll"><table class="stack sct"><thead><tr><th>Case</th><th class="n">Added cost, MMUSD</th><th class="n">Campaign total</th><th class="n">vs AFE</th></tr></thead><tbody>${sc}</tbody></table></div></div>
+   ${act||'<div class="panel"><h2>No well drilling</h2><p class="note">Set a well to Drilling on the AFE &amp; plan tab to follow it here.</p></div>'}
+  </div>
+  <div class="panel" style="margin-bottom:18px"><h2>Progress by well</h2><div class="scroll"><table class="stack"><thead><tr><th>Well</th><th>Status</th><th>Progress</th><th class="n">AFE days</th><th class="n">Forecast days</th><th class="n">Spent</th><th>Note</th></tr></thead><tbody>${prog}</tbody></table></div></div>
+  ${notes?`<div class="panel"><h2>Key assumptions behind the forecast</h2><ul class="notes">${notes}</ul></div>`:''}</div>`}
+function vCampaign(){const k=campCalc();let grp='';const rows=k.rows.map(x=>{const r=x.r,i=x.i,w=x.w,v=x.f-x.a;let h='';if(r.grp!==grp){grp=r.grp;h=`<tr class="grp"><td colspan="11">${esc(grp)}</td></tr>`}
+   return h+`<tr>${td('Well',w?`<a href="#monitor" data-a="goWell" data-w="${esc(w.id)}">${esc(r.name)}</a>`:inp('k',i+'.name',r.name))}${td('Status',w?pill(x.st):`<select id="k-${i}st" data-o="k" data-k="${i}.st">${KST.map(s=>`<option${s===x.st?' selected':''}>${s}</option>`).join('')}</select>`)}${td('AFE, MMUSD',w?(x.a/1e6).toFixed(2):inp('k',i+'.afe',r.afe,'n'),'n')}${td('Actual / forecast',w?(x.f/1e6).toFixed(2):inp('k',i+'.act',r.act,'n'),'n')}${td('Variance',`<span class="${v>0?'over':'under'}">${x.a?sgn(v):'unbudgeted'}</span>`,'n')}${td('Planned start',`<input type="date" id="k-${i}ps" data-o="k" data-k="${i}.ps" value="${esc(r.ps||'')}">`)}${td('Actual start',w?esc(w.spud):`<input type="date" id="k-${i}as" data-o="k" data-k="${i}.as" value="${esc(r.as||'')}">`)}${td('AFE days',w?m1(x.ad):inp('k',i+'.ad',r.ad||'','n'),'n')}${td('Forecast days',w?m1(x.fd):inp('k',i+'.fd',r.fd||'','n'),'n')}${td('Remark',inp('k',i+'.rem',r.rem||''))}${td('',w?'':`<button class="x" data-a="kDel" data-i="${i}">Remove</button>`)}</tr>`}).join('');
+  const v=k.v;
+  return `<div class="band"><h1>Campaign wells: ${usd(k.base)} forecast before the ADD-15 decision</h1><p class="sub">From the ADD cost sheet. Rows linked to a well in this app update from its daily reports; the rest are typed figures. Status and days feed the dashboard.</p><div class="panel"><div class="scroll"><table class="stack wide xwide"><thead><tr><th>Well</th><th>Status</th><th class="n">AFE, MMUSD</th><th class="n">Actual / forecast</th><th class="n">Variance</th><th>Planned start</th><th>Actual start</th><th class="n">AFE days</th><th class="n">Forecast days</th><th>Remark</th><th></th></tr></thead><tbody>${rows}
+  <tr class="tot">${td('','Wells total')}${td('','')}${td('AFE',(k.afe/1e6).toFixed(2),'n')}${td('Forecast',(k.base/1e6).toFixed(2),'n')}${td('Variance',sgn(k.base-k.afe),'n')}${td('','')}${td('','')}${td('','')}${td('','')}${td('','')}${td('','')}</tr>
+  <tr>${td('','Case: '+esc(k.sel?.name||'none'))}${td('','')}${td('','')}${td('Added',(k.extra/1e6).toFixed(2),'n')}${td('','')}${td('','')}${td('','')}${td('','')}${td('','')}${td('','')}${td('','')}</tr>
+  <tr class="tot">${td('','Campaign total')}${td('','')}${td('AFE',(k.afe/1e6).toFixed(2),'n')}${td('Forecast',(k.fc/1e6).toFixed(2),'n')}${td('Variance',`<span class="${v>0?'over':'under'}">${sgn(v)}</span>`,'n')}${td('','')}${td('','')}${td('','')}${td('','')}${td('','')}${td('','')}</tr></tbody></table></div><div class="row" style="margin-top:10px"><button data-a="kAdd">Add row</button></div></div></div>`}
+
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dn=s=>{if(!s)return null;const [y,m,d]=String(s).split('-').map(Number);return y?Date.UTC(y,m-1,d)/864e5:null};
+const dl2=n=>{const d=new Date(Math.round(n)*864e5);return d.getUTCDate()+' '+MON[d.getUTCMonth()]};
+const cl=v=>Math.max(0,Math.min(1,v));
+function sched(){const k=campCalc(),gap=num(S.gap??2),T=dn(today());let pP=null,aP=null;
+  const rows=k.rows.map(x=>{const r=x.r,ad=x.ad||0,fd=x.fd||ad;const ps=dn(r.ps)??(pP!=null?pP+gap:T),pe=ps+ad;pP=pe;let as,ae;
+    if(x.w){as=dn(x.w.spud)??T;ae=as+x.c.fcDays}else{as=dn(r.as)??Math.max(aP!=null?aP+gap:T,x.st==='Planned'?T:-1e9);ae=as+fd}aP=ae;
+    return{...x,ps,pe,as,ae,ad,fd}});
+  const t0=Math.min(...rows.map(x=>Math.min(x.ps,x.as))),t1=Math.max(...rows.map(x=>Math.max(x.pe,x.ae)));
+  const A=k.afe||1,F=k.base||1;
+  const fr=(t,a,b)=>b>a?cl((t-a)/(b-a)):(t>=a?1:0);
+  const cost=(x,t)=>{if(x.w&&x.c.n){const d=t-x.as;if(t<=T){if(d<=0)return 0;const i=Math.min(Math.floor(d),x.c.n),lo=i?x.c.rows[i-1].cum:0,hi=x.c.rows[Math.min(i,x.c.n-1)].cum;return i>=x.c.n?x.c.act:lo+(hi-lo)*(d-i)}return x.c.act+(x.c.fc-x.c.act)*fr(t,T,x.ae)}return x.f*fr(t,x.as,x.ae)};
+  const P=t=>rows.reduce((s,x)=>s+x.a*fr(t,x.ps,x.pe),0),Ac=t=>rows.reduce((s,x)=>s+x.a*fr(t,x.as,x.ae),0),C=t=>rows.reduce((s,x)=>s+cost(x,t),0);
+  return{k,rows,t0,t1,T,P,Ac,C,A,F,planNow:P(T)/A,actNow:Ac(T)/A,costNow:C(T)}}
+function monthTicks(t0,t1,sm){const o=[];let d=new Date(t0*864e5);d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));let i=0;while(d.getTime()/864e5<=t1){const v=d.getTime()/864e5;if(!sm||i%2===0)o.push([v,MON[d.getUTCMonth()]+(d.getUTCMonth()===0||!o.length?' '+d.getUTCFullYear():'')]);i++;d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1))}return o}
+function drawSched(){const s=sched();if(!document.getElementById('sCurve'))return;const sv=document.getElementById('sCurve'),sm=sv.clientWidth<520;const mode=ui.sc||'prog';
+  const step=Math.max(.5,(s.t1-s.t0)/160),pl=[],ac=[],fc=[];
+  for(let t=s.t0;t<=s.t1+1e-9;t+=step){const pv=mode==='prog'?s.P(t)/s.A*100:s.P(t);pl.push([t,pv]);const av=mode==='prog'?s.Ac(t)/s.A*100:s.C(t);if(t<=s.T)ac.push([t,av]);if(t>=s.T-step)fc.push([t,av])}
+  const tv=mode==='prog'?s.actNow*100:s.costNow;ac.push([s.T,tv]);fc.unshift([s.T,tv]);
+  const ymax=mode==='prog'?100:Math.max(s.A,s.k.fc)*1.08;
+  chart('sCurve',{xmin:s.t0,xmax:s.t1,xt:monthTicks(s.t0,s.t1,sm),ymax,yf:mode==='prog'?(v=>v+'%'):(v=>usd(v)),hl:mode==='prog'?[]:[{v:s.A,t:'AFE '+usd(s.A)}],vl:[{v:s.T,t:'Today'}],series:[{pts:pl,col:'var(--plan)',w:2},{pts:fc,col:'var(--brick)',dash:'6 5',w:2},{pts:ac,col:'var(--brick)',w:3.5}],mark:{p:[s.T,tv],t:mode==='prog'?Math.round(tv)+'% done':usd(tv)+' spent'}});
+  gantt(s)}
+function gantt(s){const g=document.getElementById('gantt');if(!g)return;const W=g.clientWidth;if(!W)return;const sm=W<520,L=sm?74:96,R=12,top=26,rh=30,H=top+s.rows.length*rh+8;g.style.height=H+'px';g.parentNode.style.minHeight=H+'px';
+  const X=v=>L+(v-s.t0)/(s.t1-s.t0||1)*(W-L-R);let o='';
+  monthTicks(s.t0,s.t1,sm).forEach(([v,t])=>{o+=`<line class="gr" x1="${X(v)}" x2="${X(v)}" y1="${top-6}" y2="${H}"/><text x="${X(v)+3}" y="14">${esc(t)}</text>`});
+  s.rows.forEach((x,i)=>{const y=top+i*rh;o+=`<text x="4" y="${y+19}" class="lab">${esc(x.r.name)}</text>`;
+    if(x.ad)o+=`<rect x="${X(x.ps)}" y="${y+4}" width="${Math.max(2,X(x.pe)-X(x.ps))}" height="8" fill="none" stroke="var(--plan)" stroke-width="1.5"><title>Plan ${dl2(x.ps)} to ${dl2(x.pe)}, ${m1(x.ad)} days</title></rect>`;
+    const done=Math.min(x.ae,Math.max(x.as,s.T));
+    if(done>x.as)o+=`<rect x="${X(x.as)}" y="${y+14}" width="${Math.max(2,X(done)-X(x.as))}" height="11" fill="${x.st==='Drilling'?'var(--brick)':'var(--ink)'}"><title>Actual ${dl2(x.as)} to ${dl2(done)}</title></rect>`;
+    if(x.ae>done)o+=`<rect x="${X(Math.max(done,x.as))}" y="${y+14.5}" width="${Math.max(2,X(x.ae)-X(Math.max(done,x.as)))}" height="10" fill="color-mix(in srgb,var(--brick) 22%,transparent)" stroke="var(--brick)" stroke-dasharray="4 3"><title>Forecast to ${dl2(x.ae)}</title></rect>`});
+  o+=`<line x1="${X(s.T)}" x2="${X(s.T)}" y1="${top-8}" y2="${H}" stroke="var(--brick)" stroke-width="2"/>`;
+  g.innerHTML=o}
+function vSched(s){const lag=(s.actNow-s.planNow)*100,last=s.rows[s.rows.length-1],slip=last.ae-last.pe;
+  return `<div class="panel" style="margin-bottom:18px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">S-curve: ${(ui.sc||'prog')==='prog'?`${Math.round(s.actNow*100)}% complete against ${Math.round(s.planNow*100)}% planned at today`:`${usd(s.costNow)} spent against ${usd(s.P(s.T))} planned at today`}</h2><div class="seg"><button data-a="sc" data-m="prog" class="${(ui.sc||'prog')==='prog'?'on':''}">Progress %</button><button data-a="sc" data-m="cost" class="${ui.sc==='cost'?'on':''}">Cost</button></div></div>
+   <div class="leg"><span><i style="border-color:var(--plan)"></i>Plan (AFE days, AFE-weighted)</span><span><i style="border-color:var(--brick)"></i>Actual</span><span><i style="border-color:var(--brick);border-top-style:dashed"></i>Forecast</span></div><div class="fig"><svg id="sCurve" role="img" aria-label="S-curve of planned and actual campaign progress"></svg></div>
+   <p class="note">Progress is each well's AFE share earned in proportion to its elapsed days. ${lag>=0?'Ahead':'Behind'} plan by ${m1(Math.abs(lag))} points of progress.</p></div>
+   <div class="panel" style="margin-bottom:18px"><h2>Schedule: last well forecast to finish ${dl2(last.ae)}, ${m1(Math.abs(slip))} days ${slip>0?'after':'before'} plan</h2><div class="leg"><span><i style="border:1.5px solid var(--plan);height:8px;width:18px"></i>Plan</span><span><i style="border-color:var(--ink);border-top-width:8px"></i>Actual</span><span><i style="border-color:var(--brick);border-top-width:8px"></i>Drilling now</span><span><i style="border:1px dashed var(--brick);height:8px;width:18px"></i>Forecast</span><span><i style="border-color:var(--brick);border-top:0;border-left:2px solid var(--brick);height:12px;width:2px"></i>Today ${dl2(s.T)}</span></div><div class="fig" style="min-height:0"><svg id="gantt" role="img" aria-label="Gantt chart of wells, plan against actual and forecast"></svg></div></div>`}
+
+const MF=[['well','Well name',/^well|wellbore|well name/i],['date','Report date',/date|day/i],['depth','Depth MD, m',/depth|md\b|^md/i],['npt','NPT hours for the day',/npt|non.?prod|downtime/i],['act','Time code / activity',/time.?code|activ.*code|activity|op.?code|phase/i],['hrs','Hours',/hour|hrs|duration/i],['np','Productive / NPT flag',/p\/np|productive|np.?flag|time.?class|^class$/i],['ops','Operations text',/oper|summary|remark|comment|^description$/i],['code','Cost code / category',/code|categor|account/i],['item','Material or service item',/item|material|product|service|contract|descr/i],['qty','Volume / quantity consumed',/qty|quant|volume|vol\b|consum/i],['unit','Unit',/^unit|uom/i],['amt','Amount, USD (optional)',/amount|cost|usd|value|total/i]];
+const SAMPLE='Well,Report date,Depth MD (m),Time code,Hours,P/NP,Operations,Item,Volume,Unit\nADD-10,05/12/2026,3550,DRL,9.5,P,"Drill 6-1/8"" hole 3,380-3,550 m",,,\nADD-10,05/12/2026,3550,TRIP,3,NP,"MWD pulse lost, trip to change tool",,,\nADD-10,05/12/2026,3720,DRL,10,P,"Drill 6-1/8"" hole 3,550-3,720 m",,,\nADD-10,05/12/2026,3720,CIRC,1.5,P,Circulate bottoms up,,,\nADD-10,05/12/2026,3720,,,,,Diesel fuel,17.5,m3\nADD-10,05/12/2026,3720,,,,,Barite,12,MT\nADD-10,05/12/2026,3720,,,,,Drill water,85,m3';
+function parseCSV(t){t=t.replace(/^﻿/,'');const first=t.split(/\r?\n/)[0]||'',dl=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];const out=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===dl){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))out.push(row);row=[]}else f+=ch}
+  row.push(f);if(row.some(x=>x.trim()))out.push(row);return out}
+function flatJSON(o){const rows=[];const walk=(x,base)=>{if(Array.isArray(x)){x.forEach(y=>walk(y,base));return}if(!x||typeof x!=='object')return;const sc={...base},kids=[];
+  Object.entries(x).forEach(([k,v])=>{if(Array.isArray(v)&&v.some(e=>e&&typeof e==='object'))kids.push(v);else if(v&&typeof v==='object'&&!Array.isArray(v)){Object.entries(v).forEach(([k2,v2])=>{if(v2==null||typeof v2!=='object')sc[k+'.'+k2]=v2})}else sc[k]=Array.isArray(v)?v.join(' '):v});
+  if(kids.length)kids.forEach(v=>v.forEach(e=>walk(e,sc)));else rows.push(sc)};walk(o,{});const head=[...new Set(rows.flatMap(r=>Object.keys(r)))];return [head,...rows.map(r=>head.map(h=>r[h]??''))]}
+const readText=t=>{t=t.trim();if(/^[\[{]/.test(t)){try{return flatJSON(JSON.parse(t))}catch(e){return []}}return parseCSV(t)};
+function pDate(v){v=String(v||'').trim();let m;if(m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  if(m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/)){const dd=S.mon?.mdy?m[2]:m[1],mm=S.mon?.mdy?m[1]:m[2];return m[3]+'-'+mm.padStart(2,'0')+'-'+dd.padStart(2,'0')}
+  if(m=v.match(/^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ -](\d{4})/)){const i=MON.findIndex(x=>x.toLowerCase()===m[2].toLowerCase());if(i>=0)return m[3]+'-'+String(i+1).padStart(2,'0')+'-'+m[1].padStart(2,'0')}
+  if(/^\d{5}(\.\d+)?$/.test(v)){const d=new Date(Date.UTC(1899,11,30)+Math.floor(+v)*864e5);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}return null}
+const CATRX=[[/contingen/,'Contingency'],[/mwd|lwd|direction|^dd\b|\bdd\b/,'DD / MWD / LWD'],[/mud|fluid|barite|bentonite|brine|water/,'Mud & fluids'],[/cement/,'Cementing'],[/casing|tubular|liner/,'Casing & tubulars'],[/\bbits?\b/,'Bits'],[/wellhead|tree/,'Wellhead'],[/wireline|logging/,'Logging'],[/complet/,'Completion'],[/vessel|boat|helicop|logist|marine|base|transport/,'Logistics'],[/overhead|g&a|office|^oh$/,'Overhead'],[/\brig\b|^rig|diesel|fuel/,'Rig']];
+function guessCat(t){t=String(t||'').toLowerCase().trim();if(!t)return null;const ex=CATS.find(([c])=>c.toLowerCase()===t);if(ex)return ex[0];for(const [r,c] of CATRX)if(r.test(t))return c;return null}
+function matchCon(t){t=String(t||'').toLowerCase().trim();if(!t)return null;return S.contracts.find(c=>c.item.toLowerCase()===t||String(c.cno).toLowerCase()===t||String(c.code||'').toLowerCase()===t)||S.contracts.find(c=>c.unit!=='day'&&c.item.toLowerCase().startsWith(t))||null}
+const normU=u=>{u=String(u||'').toLowerCase().replace(/[³\s.]/g,m=>m==='³'?'3':'');return {sacks:'sx',sack:'sx',sk:'sx',t:'MT',mt:'MT',tonne:'MT',tonnes:'MT',ton:'MT',ltr:'L',l:'L',litre:'L',liter:'L',litres:'L',m3:'m3',cum:'m3',bbl:'bbl',bbls:'bbl',hr:'hr',hrs:'hr',h:'hr',hours:'hr',m:'m',ea:'ea',each:'ea',pcs:'ea',day:'day',days:'day'}[u]||u};
+const isNP=(f,c)=>/^n|npt|non/i.test(String(f||'').trim())||/npt/i.test(String(c||''));
+function impLoad(rows,name){const head=rows[0].map(h=>String(h).trim()),map={};const saved=S.mon?.map||{};
+  MF.forEach(([k,,rx])=>{const sv=saved[k];let i=sv?head.findIndex(h=>h===sv):-1;if(i<0)for(const alt of rx.source.split('|')){const r=new RegExp(alt,'i');i=head.findIndex((h,j)=>r.test(h)&&!Object.values(map).includes(j));if(i>=0)break}map[k]=i});
+  ui.imp={head,data:rows.slice(1),map,name,mode:'replace',auto:true,done:''}}
+function impBuild(){const I=ui.imp,mp=I.map,g=(r,k)=>mp[k]>=0?String(r[mp[k]]??'').trim():'';const groups=new Map(),bad=[];
+  I.data.forEach((r,ri)=>{const wn=g(r,'well')||(W_()?.name||''),dt=pDate(g(r,'date'));if(!dt){bad.push(ri+2);return}const key=wn.toLowerCase()+'|'+dt;
+    if(!groups.has(key))groups.set(key,{well:wn,date:dt,depth:null,npt:null,ops:[],time:[],lines:[],diff:0,norate:[],unit:0});const G=groups.get(key);
+    const dp=g(r,'depth'),np=g(r,'npt'),op=g(r,'ops'),h=g(r,'hrs');if(dp!=='')G.depth=Math.max(G.depth??0,num(dp));if(np!==''&&G.npt==null)G.npt=num(np);if(op&&!G.ops.includes(op))G.ops.push(op);
+    if(h!==''&&num(h)>0){G.time.push({code:g(r,'act')||'OTHER',h:num(h),np:isNP(g(r,'np'),g(r,'act')),txt:op});return}
+    const it=g(r,'item'),cd=g(r,'code'),qt=g(r,'qty'),am=g(r,'amt'),un=g(r,'unit');if(!it&&!cd&&am==='')return;
+    const c=matchCon(it)||matchCon(cd),q=qt===''?1:num(qt);
+    if(c&&un&&normU(un)!==c.unit)G.unit++;
+    if(c&&am===''){G.lines.push({c:c.id,q})}
+    else if(am!==''){const amt=num(String(am).replace(/[^0-9.\-]/g,''));const cat=c?c.cat:(guessCat(cd)||guessCat(it)||'Well services');G.lines.push({cat,d:[it,cd].filter(Boolean).join(' · ')||'MONOVA cost',amt});
+      if(c){const exp=c.rate*q;if(exp&&Math.abs(amt-exp)/exp>.01)G.diff++;G.lines[G.lines.length-1].chk={c:c.id,exp}}}
+    else{G.norate.push(it||cd);G.lines.push({cat:guessCat(cd)||guessCat(it)||'Well services',d:`${it||cd} · ${m1(q)} ${un} (no contract rate)`,amt:0})}});
+  const out=[...groups.values()].map(G=>{const w=S.wells.find(x=>x.name.toLowerCase()===G.well.toLowerCase());const ex=w?w.ddr.find(d=>d.date===G.date):null;
+    const th=G.time.reduce((s,t)=>s+t.h,0),nh=G.time.filter(t=>t.np).reduce((s,t)=>s+t.h,0);if(G.npt==null&&G.time.length)G.npt=nh;
+    if(I.auto&&th>0)S.contracts.filter(c=>c.unit==='day'&&!G.lines.some(l=>l.c===c.id||l.chk?.c===c.id)).forEach(c=>G.lines.push({c:c.id,q:Math.round(th/24*1000)/1000}));
+    return{...G,th,w,st:!w?'New well':ex?(I.mode==='replace'?'Replaces report':'Skipped, exists'):'New report',tot:G.lines.reduce((s,l)=>s+lineAmt(l),0)}}).sort((a,b)=>a.well<b.well?-1:a.well>b.well?1:a.date<b.date?-1:1);
+  return{out,bad}}
+function impApply(){const {out}=impBuild();let n=0,nw=0;out.forEach(G=>{if(G.st==='Skipped, exists')return;let w=G.w;
+   if(!w){w={id:uid('w'),name:G.well,afeNo:'',rig:'',spud:G.date,status:'Drilling',plan:[{t:0,d:0,a:'Spud'}],afe:[],ddr:[]};S.wells.push(w);nw++}
+   const prev=[...w.ddr].filter(d=>d.date<G.date).sort((a,b)=>a.date<b.date?1:-1)[0];
+   const rep={date:G.date,depth:G.depth??(prev?prev.depth:0),npt:G.npt??0,ops:G.ops.join('; '),time:G.time,lines:G.lines.map(l=>{const o={...l};delete o.chk;if(l.chk)o.ref=l.chk.c;return o}),src:'MONOVA'};
+   const i=w.ddr.findIndex(d=>d.date===G.date);if(i>=0)w.ddr[i]=rep;else w.ddr.push(rep);n++});
+  S.mon={...(S.mon||{}),map:Object.fromEntries(Object.entries(ui.imp.map).map(([k,i])=>[k,i>=0?ui.imp.head[i]:''])),last:today()+' · '+ui.imp.name+' · '+n+' reports'};
+  ui.imp.done=`Imported ${n} report${n===1?'':'s'}${nw?`, created ${nw} new well${nw===1?'':'s'} (add their plan and AFE on the AFE tab)`:''}. Press Save to keep ${n===1?'it':'them'}.`;ui.dirty=true}
+function vMon(){const I=ui.imp;let body='';
+  if(I){const {out,bad}=impBuild();const diff=out.reduce((s,G)=>s+G.diff,0),nr=[...new Set(out.flatMap(G=>G.norate))],uw=out.reduce((s,G)=>s+G.unit,0);
+   body=`<div class="panel" style="margin-bottom:18px"><h2>Map fields from ${esc(I.name)} (${I.data.length} rows)</h2><div class="mapg">${MF.map(([k,l])=>`<label>${esc(l)}<select id="m-${k}" data-imp="${k}"><option value="-1">Not in data</option>${I.head.map((h,i)=>`<option value="${i}"${I.map[k]===i?' selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('')}</div>
+   <div class="row" style="margin-top:12px"><label>If a report already exists for that date<select id="m-mode" data-imp="mode"><option value="replace"${I.mode==='replace'?' selected':''}>Replace it with MONOVA</option><option value="skip"${I.mode==='skip'?' selected':''}>Keep mine, skip</option></select></label><label class="chk" style="color:var(--ink)"><input type="checkbox" id="m-auto" data-imp="auto"${I.auto?' checked':''}>Charge daily-rate contracts for the reported hours</label><label class="chk" style="color:var(--ink)"><input type="checkbox" id="m-mdy" data-imp="mdy"${S.mon?.mdy?' checked':''}>Dates are month/day/year</label></div></div>
+   <div class="panel"><h2>Preview: ${out.length} daily report${out.length===1?'':'s'}, ${usd(out.reduce((s,G)=>s+G.tot,0))}</h2>${bad.length?`<p class="note over">${bad.length} row(s) skipped with no readable date (rows ${esc(bad.slice(0,8).join(', '))}${bad.length>8?'…':''}).</p>`:''}${nr.length?`<p class="note over">No contract rate for: ${esc(nr.join(', '))}. Add them on the Contract rates tab (with the same name) to price them; until then they import at zero cost.</p>`:''}${uw?`<p class="note over">${uw} line(s) use a different unit from the contract. Check before import.</p>`:''}${diff?`<p class="note over">${diff} cost line(s) differ from the contract rate by more than 1%. Check them before payment.</p>`:''}
+   <div class="scroll"><table class="stack"><thead><tr><th>Well</th><th>Date</th><th class="n">Depth, m</th><th class="n">Hours</th><th class="n">NPT, h</th><th class="n">Cost lines</th><th class="n">Day cost</th><th>Result</th></tr></thead><tbody>${out.map(G=>`<tr>${td('Well',esc(G.well))}${td('Date',esc(G.date),'dt')}${td('Depth, m',G.depth==null?'':full(G.depth),'n')}${td('Hours',G.th?m1(G.th):'','n')}${td('NPT, h',G.npt==null?'':m1(G.npt),'n')}${td('Cost lines',G.lines.length,'n')}${td('Day cost',full(G.tot),'n')}${td('Result',esc(G.st))}</tr>`).join('')}</tbody></table></div>
+   ${I.done?`<p class="note" style="color:var(--ink)"><b>${esc(I.done)}</b></p>`:`<div class="row" style="margin-top:12px"><button class="pri" data-a="mApply"${out.length?'':' disabled'}>Import ${out.length} report${out.length===1?'':'s'}</button><button class="ghost" data-a="mClear">Cancel</button></div>`}</div>`}
+  return `<div class="band"><h1>MONOVA link: price daily time and consumption</h1><p class="sub">Load the DDR from MONOVA: an API response (JSON), a CSV or Excel export, or pasted rows. Time rows (hours by time code, productive or NPT) set rig time and charge daily-rate contracts. Consumption rows (item, volume, unit) are priced at the contract rate. Each well and date becomes a daily report.</p>
+  <div class="grid2"><div class="panel"><h2>Load MONOVA data</h2><div class="row"><label class="filebtn">Choose JSON, CSV or Excel file<input type="file" id="monFile" accept=".json,.csv,.txt,.tsv,.xlsx,.xls"></label><button class="ghost" data-a="mSample">Try a sample DDR</button></div>
+   <label class="note" for="monPaste">Or paste an API response (JSON) or rows copied from Excel, with the header row</label><textarea id="monPaste" style="min-height:90px;font-size:14px"></textarea><div class="row" style="margin-top:8px"><button data-a="mPaste">Read pasted data</button></div>${S.mon?.last?`<p class="note">Last import: ${esc(S.mon.last)}. Your field mapping is remembered.</p>`:''}</div>
+   <div class="panel"><h2>What the app reads</h2><p class="note" style="margin-top:0">Field names can be anything: you map them once. Nested API JSON is flattened, one row per time entry or consumption entry, carrying the report's well, date and depth.</p><ul class="notes"><li><b>Time:</b> time code, hours, productive or NPT flag, operation text</li><li><b>Consumption:</b> item (matched to the contract rate card by name or contract no.), volume, unit</li><li><b>Report:</b> well, date, depth at midnight</li><li><b>Optional:</b> amount, if MONOVA already prices a line</li></ul>${ui.dl?'<div class="row" style="margin-top:10px"><button data-a="mTpl">Download CSV template</button></div>':''}</div></div>${body}</div>`}
+function impFile(fl){const done=rows=>{if(!rows||rows.length<2){ui.imp=null;ui.saved='No data rows found in that file';render();return}impLoad(rows,fl.name);render()};
+  if(/\.xlsx?$/i.test(fl.name)){const go=()=>fl.arrayBuffer().then(b=>{const wb=XLSX.read(b,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];done(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}))}).catch(()=>{ui.saved='Could not read that Excel file';render()});
+    if(window.XLSX)go();else{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=go;sc.onerror=()=>{ui.saved='Excel reader did not load; save the sheet as CSV';render()};document.head.appendChild(sc)}}
+  else fl.text().then(t=>done(readText(t)))}
+function timeCons(w,c){const by={};let tot=0;c.rows.forEach(x=>(x.d.time||[]).forEach(t=>{const k=t.np?'NPT':t.code;by[k]=(by[k]||0)+num(t.h);tot+=num(t.h)}));
+  const tr=Object.entries(by).sort((a,b)=>b[1]-a[1]);const mx=Math.max(...tr.map(x=>x[1]),1);
+  const tim=tot?tr.map(([k,h])=>`<div class="drow"><div class="dn">${esc(k)}</div><div class="bar"><u class="${k==='NPT'?'o':''}" style="width:${h/mx*100}%"></u></div><div class="dv n">${m1(h)} h</div></div>`).join('')+`<p class="note">${m1(tot)} h reported in time logs, ${m1((by.NPT||0)/tot*100)}% NPT.</p>`:'<p class="note">Time breakdown appears once daily reports carry time codes from MONOVA.</p>';
+  const ids=new Set([...w.afe.filter(l=>l.b==='qty').map(l=>l.c),...c.rows.flatMap(x=>x.d.lines.filter(l=>l.c&&!['day','lump'].includes(con(l.c)?.unit)).map(l=>l.c))]);
+  const cr=[...ids].map(id=>{const k=con(id);if(!k)return '';const pl=w.afe.filter(l=>l.c===id&&l.b==='qty').reduce((s,l)=>s+num(l.q),0),us=c.rows.reduce((s,x)=>s+x.d.lines.filter(l=>l.c===id).reduce((a,l)=>a+num(l.q),0),0);const p=pl?us/pl*100:100;
+    return `<tr>${td('Item',esc(k.item))}${td('Unit',esc(k.unit==='m3'?'m³':k.unit))}${td('AFE qty',pl?full(pl):'none','n')}${td('Used',full(us),'n')}${td('Used of AFE',`<div class="bar"><u class="${us>pl?'o':''}" style="width:${Math.min(100,p)}%"></u></div>`)}${td('%',pl?Math.round(p)+'%':'','n')}</tr>`}).join('');
+  return `<div class="grid2"><div class="panel"><h2>Rig time by code</h2>${tim}</div><div class="panel"><h2>Consumption against AFE quantities</h2><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Unit</th><th class="n">AFE qty</th><th class="n">Used</th><th>Used of AFE</th><th class="n">%</th></tr></thead><tbody>${cr}</tbody></table></div><p class="note">At day ${c.n} of ${m1(c.days)} planned. Casing and bits follow sections, not days.</p></div></div>`}
+
+function vData(){return `<div class="band"><h1>Back up or move your data</h1><p class="sub">Save stores everything inside this page. Use a JSON backup to keep a copy or load data from another source.</p><div class="panel"><div class="row">${ui.dl?'<button data-a="json">Download JSON backup</button>':''}<button data-a="show">Show JSON to copy</button><label class="ghost">Load JSON file<input type="file" id="imp" accept=".json,application/json" style="min-height:0"></label></div>${ui.out?`<textarea readonly aria-label="Data JSON">${esc(ui.out)}</textarea>`:''}<p class="note">Next phases planned: MONOVA connection, AI forecasting from historical wells, and contractor invoice pre-approval.</p></div></div>`}
+
+const CFG=(()=>{try{return JSON.parse(document.getElementById('cfg')?.textContent||'{}')}catch(e){return {}}})();
+const SB=!!CFG.url;let sb=null;
+const sbErr=e=>String(e?.message||e?.error_description||e||'');
+function vAuth(){const a=ui.auth;
+  if(a==='loading')return `<div class="band"><h1>Connecting to the cost database…</h1></div>`;
+  if(a==='nomember')return `<div class="band"><div class="panel authp"><h1>You're signed in, but not on the team yet</h1><p class="sub">Signed in as ${esc(ui.email)}. Ask the app admin to add you with your email address.</p>${ui.hasAdmin?'':'<p>No admin has been set up yet. As the first person here, you can become the admin.</p><div class="row"><button class="pri" data-a="claim">Make me the admin</button></div>'}<p class="note">${esc(ui.authMsg||'')}</p><div class="row"><button class="ghost" data-a="signout">Sign out</button></div></div></div>`;
+  return `<div class="band"><div class="panel authp"><h1>Sign in to Drilling cost control</h1><p class="sub">Use your work email. New here? Create an account, then ask the admin to add you.</p>
+   <form id="authF"><label>Email<input id="au-email" type="email" autocomplete="username" required></label><label>Password<input id="au-pw" type="password" autocomplete="current-password" minlength="8" required></label>
+   <div class="row"><button class="pri" type="submit" data-m="in">Sign in</button><button type="submit" data-m="up" class="ghost">Create account</button></div></form><p class="note" id="au-msg">${esc(ui.authMsg||'')}</p></div></div>`}
+async function sbBoot(){ui.auth='loading';render();
+  const load=()=>new Promise((ok,no)=>{if(window.supabase)return ok();const s=document.createElement('script');s.src=CFG.lib||'supabase.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  try{await load()}catch(e){ui.auth='signin';ui.authMsg='Could not load the database library. Check the network and reload.';render();return}
+  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+  ui.dl={save:({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);return Promise.resolve()}};
+  sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){ui.auth='signin';render()}});
+  const {data}=await sb.auth.getSession();if(data.session)await sbEnter();else{ui.auth='signin';render()}}
+async function sbEnter(){const {data:who,error}=await sb.rpc('cost_whoami');if(error){ui.auth='signin';ui.authMsg=sbErr(error);render();return}
+  ui.email=who.email;ui.hasAdmin=who.has_admin;ui.role=who.role;if(!who.role){ui.auth='nomember';render();return}
+  await sbLoad()}
+async function sbLoad(){const {data,error}=await sb.rpc('cost_get_snapshot');if(error){ui.auth='nomember';ui.authMsg=sbErr(error);render();return}
+  ui.conflict=false;ui.version=data.version;delete data.version;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,data);ui.dirty=false;ui.auth='ok';ui.saved='Loaded '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});route()}
+async function sbSave(){const {data,error}=await sb.rpc('cost_save_snapshot',{p_state:S,p_version:ui.version});if(error)throw error;ui.version=data}
+async function sbMembers(){const {data,error}=await sb.rpc('cost_members');ui.members=error?[]:data;ui.memMsg=error?sbErr(error):'';render()}
+function vUsers(){if(ui.role!=='admin')return '<div class="band"><h1>Only the admin manages users</h1></div>';if(!ui.members){sbMembers();return '<div class="band"><h1>Loading users…</h1></div>'}
+  const rows=ui.members.map(m=>`<tr>${td('Email',esc(m.email))}${td('Role',m.email===ui.email?esc(m.role)+' (you)':`<select data-mem="${esc(m.email)}" id="mem-${esc(m.user_id)}">${['viewer','engineer','admin'].map(r=>`<option${r===m.role?' selected':''}>${r}</option>`).join('')}<option value="remove">remove access</option></select>`)}</tr>`).join('');
+  return `<div class="band"><h1>Team: ${ui.members.length} people with access</h1><p class="sub">Viewers can look. Engineers enter reports, AFEs, rates and imports. Admins also manage this list. People must create an account on the sign-in page before you can add them.</p>
+  <div class="grid2"><div class="panel"><div class="scroll"><table class="stack"><thead><tr><th>Email</th><th>Role</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+  <div class="panel"><h2>Add a person</h2><form id="memF" class="row"><label>Email<input id="mem-email" type="email" required></label><label>Role<select id="mem-role"><option>viewer</option><option selected>engineer</option><option>admin</option></select></label><button class="pri" type="submit">Add</button></form><p class="note ${ui.memMsg?'over':''}">${esc(ui.memMsg||'')}</p></div></div></div>`}
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  if(f.id==='authF'){const m=e.submitter?.dataset.m||'in',email=$('#au-email').value.trim(),password=$('#au-pw').value;ui.authMsg=m==='in'?'Signing in…':'Creating account…';$('#au-msg').textContent=ui.authMsg;
+    const r=m==='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});
+    if(r.error){ui.authMsg=sbErr(r.error);$('#au-msg').textContent=ui.authMsg;return}
+    if(m==='up'&&!r.data.session){ui.authMsg='Account created. Check your email to confirm it, then sign in.';$('#au-msg').textContent=ui.authMsg;return}
+    ui.authMsg='';await sbEnter()}
+  if(f.id==='memF'){const {data,error}=await sb.rpc('cost_set_member',{p_email:$('#mem-email').value,p_role:$('#mem-role').value});ui.memMsg=error?(/no_user/.test(sbErr(error))?'That person has not created an account yet. Ask them to open the app and choose Create account.':sbErr(error)):'Added.';if(!error)ui.members=data;render()}});
+document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset.mem)return;const {data,error}=await sb.rpc('cost_set_member',{p_email:el.dataset.mem,p_role:el.value});ui.memMsg=error?sbErr(error):'Updated '+el.dataset.mem;if(!error)ui.members=data;render()});
+
+function render(){const f=document.activeElement?.id;
+  if(SB){const ok=ui.auth==='ok';$('#nav').hidden=!ok;$('#wellSel').hidden=!ok;$('#saveBtn').hidden=!ok||ui.role==='viewer';$('#outBtn').hidden=!ui.email;$('#reloadBtn').hidden=!ui.conflict;$('#who').textContent=ui.email?(ui.email+(ui.role?' · '+ui.role:'')):'';$('#navUsers').hidden=ui.role!=='admin';if(!ok){$('#view').innerHTML=vAuth();$('#saveState').textContent='';return}}
+  if(!S.wells.find(w=>w.id===ui.well))ui.well=S.wells[0]?.id;
+  $('#wellSel').innerHTML=S.wells.map(w=>`<option value="${esc(w.id)}"${w.id===ui.well?' selected':''}>${esc(w.name)}</option>`).join('');
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ui.view));
+  $('#view').innerHTML=({dash:vDash,monitor:vMonitor,reports:vReports,afe:vAfe,rates:vRates,campaign:vCampaign,monova:vMon,data:vData,users:vUsers}[ui.view]||vMonitor)();
+  $('#saveState').textContent=ui.dirty?'Unsaved changes':(ui.saved||'');$('#saveState').className=ui.dirty?'dirty':'msg';
+  drawCharts();if(f){const el=document.getElementById(f);if(el&&el!==document.body)el.focus()}}
+
+function setPath(o,k,v){const p=k.split('.');let t=o;for(let i=0;i<p.length-1;i++)t=t[p[i]];t[p[p.length-1]]=v}
+const NUMK=/(\.|^)(t|d|q|amt|rate|depth|npt|afe|act|ad|fd|cost)$/;
+function onChange(e){const el=e.target;if(el.id==='monFile'){if(el.files[0])impFile(el.files[0]);return}if(el.dataset.imp){const k=el.dataset.imp;if(k==='mode')ui.imp.mode=el.value;else if(k==='auto')ui.imp.auto=el.checked;else if(k==='mdy'){S.mon={...(S.mon||{}),mdy:el.checked};ui.dirty=true}else ui.imp.map[k]=+el.value;ui.imp.done='';render();return}if(el.id==='wellSel'){ui.well=el.value;ui.edit=null;try{localStorage.setItem('dcc-well',ui.well)}catch(x){}render();return}
+  if(el.id==='imp'){const fl=el.files[0];if(!fl)return;fl.text().then(t=>{try{const d=JSON.parse(t);if(!d.wells||!d.contracts)throw 0;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d);ui.dirty=true;ui.out='';render()}catch(x){ui.out='That file is not a backup from this app.';render()}});return}
+  const o=el.dataset.o,k=el.dataset.k;if(!o)return;let v=el.type==='checkbox'?el.checked:el.value;
+  const target=o==='w'?W_():o==='c'?S.contracts:o==='k'?S.campaign:o==='s'?S.scen:o==='e'?ui.edit.d:null;if(!target)return;
+  if(el.type!=='checkbox'&&NUMK.test(k)&&!(o==='w'&&/plan\.\d+\.a|afe\.\d+\.d$/.test(k))&&!(o==='e'&&/\.d$/.test(k))&&k!=='name')v=num(v);
+  if(/^afe\.\d+\.b$/.test(k)){const l=W_().afe[+k.split('.')[1]];if(v==='fixed'){l.amt=Math.round(afeAmt(W_(),l));l.d=con(l.c)?.item||'';delete l.c}l.b=v;if(v==='fixed'){}else{const c=S.contracts.find(x=>v==='day'?x.unit==='day':x.unit!=='day');l.c=c?.id;l.q=l.q||1}}
+  else if(o==='e'&&/^lines\.\d+\.c$/.test(k)){const l=ui.edit.d.lines[+k.split('.')[1]];if(v){l.c=v;l.q=l.q||1;delete l.amt;delete l.cat;delete l.d}else{delete l.c;l.cat='Well services';l.amt=0}}
+  else setPath(target,k,v);
+  if(o==='w'&&/^plan/.test(k))W_().plan.sort((a,b)=>a.t-b.t);
+  if(o!=='e')ui.dirty=true;render()}
+
+function onClick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,w=W_();
+  const daily=()=>S.contracts.filter(c=>c.unit==='day').map(c=>({c:c.id,q:1}));
+  const act={
+   rNew(){const last=[...w.ddr].sort((x,y)=>x.date<y.date?1:-1)[0];ui.edit={i:-1,d:{date:last?addDay(last.date):(w.spud||today()),depth:last?last.depth:0,npt:0,ops:'',lines:daily()}}},
+   rEdit(){const idx=w.ddr.findIndex(d=>d.date===b.dataset.date);ui.edit={i:idx,d:JSON.parse(JSON.stringify(w.ddr[idx]))}},
+   eAdd(){ui.edit.d.lines.push({cat:'Well services',d:'',amt:0})},eDel(){ui.edit.d.lines.splice(i,1)},
+   eDaily(){daily().forEach(l=>{if(!ui.edit.d.lines.some(x=>x.c===l.c))ui.edit.d.lines.push(l)})},
+   eCancel(){ui.edit=null},
+   eSave(){const d=ui.edit.d;const clash=w.ddr.findIndex(x=>x.date===d.date);if(clash>=0&&clash!==ui.edit.i){ui.saved='A report for '+d.date+' already exists';ui.dirty=true;return}if(ui.edit.i<0)w.ddr.push(d);else w.ddr[ui.edit.i]=d;ui.edit=null;ui.dirty=true},
+   pAdd(){const l=w.plan[w.plan.length-1]||{t:0,d:0};w.plan.push({t:+(num(l.t)+1).toFixed(2),d:l.d,a:''});ui.dirty=true},pDel(){w.plan.splice(i,1);ui.dirty=true},
+   aAdd(){const bb=b.dataset.b;const c=S.contracts.find(x=>bb==='day'?x.unit==='day':x.unit!=='day');w.afe.push(bb==='fixed'?{cat:'Well services',b:'fixed',d:'',amt:0}:{cat:c?.cat||'Rig',b:bb,c:c?.id,q:1});ui.dirty=true},aDel(){w.afe.splice(i,1);ui.dirty=true},
+   wNew(){const n={id:uid('w'),name:'New well '+(S.wells.length+1),afeNo:'',rig:w?.rig||'',spud:today(),status:'Planned',plan:JSON.parse(JSON.stringify(w?.plan||[{t:0,d:0,a:'Spud'}])),afe:JSON.parse(JSON.stringify(w?.afe||[])),ddr:[]};S.wells.push(n);ui.well=n.id;ui.dirty=true},
+   wDel(){if(ui.del!==w.id){ui.del=w.id;return}S.wells=S.wells.filter(x=>x.id!==w.id);S.campaign.forEach(r=>{if(r.well===w.id)delete r.well});ui.del=null;ui.dirty=true},
+   cAdd(){S.contracts.push({id:uid('c'),item:'New item',vendor:'',cno:'',cat:'Well services',unit:'day',rate:0});ui.dirty=true},cDel(){S.contracts.splice(i,1);ui.dirty=true},
+   kAdd(){S.campaign.push({grp:S.campaign[S.campaign.length-1]?.grp||'Wells',name:'New row',afe:0,act:0,st:'Planned',rem:''});ui.dirty=true},kDel(){S.campaign.splice(i,1);ui.dirty=true},
+   goWell(){ui.well=b.dataset.w},
+   scSel(){S.scenSel=i;ui.dirty=true},
+   sc(){ui.sc=b.dataset.m},
+   async signout(){await sb?.auth.signOut();ui.email='';ui.role=null;ui.auth='signin';ui.members=null},async claim(){const {error}=await sb.rpc('cost_claim_admin');if(error)ui.authMsg=sbErr(error);else await sbEnter()},async reload(){await sbLoad()},
+   mSample(){impLoad(parseCSV(SAMPLE),'sample MONOVA DDR')},mPaste(){const t=$('#monPaste').value;const r=readText(t);if(r.length>1)impLoad(r,'pasted rows');else ui.saved='Paste a header row and at least one data row'},mApply(){impApply()},mClear(){ui.imp=null},
+   mTpl(){dl('monova-ddr-template.csv','Well,Report date,Depth MD (m),Time code,Hours,P/NP,Operations,Item,Volume,Unit\n')},
+   show(){ui.out=JSON.stringify(S,null,1)},
+   json(){dl('drilling-cost-data.json',JSON.stringify(S,null,1))},
+   csv(){const c=calc(w);const cats=CATS.map(x=>x[0]);const q=s=>'"'+String(s).replace(/"/g,'""')+'"';const L=[['Day','Date','Depth m','NPT h','Operations',...cats,'Day total','Cumulative'].map(q).join(',')];c.rows.forEach(x=>L.push([x.day,x.d.date,x.d.depth,x.d.npt,q(x.d.ops),...cats.map(k=>Math.round(x.d.lines.filter(l=>lineCat(l)===k).reduce((s,l)=>s+lineAmt(l),0))),Math.round(x.cost),Math.round(x.cum)].join(',')));dl(w.name+'-cost-sheet.csv',L.join('\n'))}
+  };
+  if(act[a]){if(a==='goWell')e.preventDefault();if(a!=='wDel')ui.del=null;const pr=act[a]();if(a==='goWell')location.hash='monitor';render();if(pr&&pr.then)pr.then(render)}}
+
+function dl(name,data){if(!ui.dl)return;ui.dl.save({filename:name,data}).catch(()=>{ui.saved='Download was not saved';render()})}
+function buildDoc(){const css=document.getElementById('css').textContent,app=document.getElementById('app').textContent,json=JSON.stringify(S).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n<html lang="en"><head>'+HEAD+'<style id="css">'+css+'</style></head><body>\n'+SHELL+'\n<script id="state" type="application/json">'+json+'<\/script>\n<script id="app">'+app+'<\/script></body></html>'}
+async function save(){if(!ui.dirty)return;const btn=$('#saveBtn');btn.disabled=true;
+  const was=ui.dirty;try{if(SB){await sbSave();ui.dirty=false;ui.saved='Saved to database'}else if(ui.art){ui.dirty=false;await ui.art.publish(buildDoc());ui.saved='Saved'}else{localStorage.setItem('dcc-state',JSON.stringify(S));ui.dirty=false;ui.saved='Saved in this browser only'}}
+  catch(err){ui.dirty=was;const c=String(err?.code||err?.message||err);if(SB&&/conflict|40001/.test(c+String(err?.code)))ui.conflict=true;ui.saved=SB&&/conflict/.test(c)?'Someone else saved since you loaded. Copy any edits, then press Reload.':/conflict/.test(c)?'Someone saved first; reloading their version':SB&&/not_allowed/.test(c)?'Your role is view only':SB?'Save failed: '+c:/not_writer|not_granted/.test(c)?'View only: you can\'t save this page':'Save failed, try again'}
+  btn.disabled=false;render()}
+
+function route(){const h=location.hash.slice(1);ui.view=['dash','monitor','reports','afe','rates','campaign','monova','data','users'].includes(h)?h:'dash';ui.edit=ui.view==='reports'?ui.edit:null;render()}
+document.addEventListener('change',onChange);document.addEventListener('click',onClick);
+$('#saveBtn').addEventListener('click',save);
+window.addEventListener('hashchange',route);
+window.addEventListener('beforeunload',e=>{if(ui.dirty){e.preventDefault()}});
+const ro=new ResizeObserver(()=>drawCharts());ro.observe(document.getElementById('view'));
+route();
+if(SB)sbBoot();
+else if(window.claude?.use){
+  claude.use('artifact').then(a=>{ui.art=a;if(!a){try{const d=JSON.parse(localStorage.getItem('dcc-state')||'null');if(d&&d.wells){Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d);ui.saved='Loaded from this browser';render()}}catch(x){}}});
+  claude.use('downloads').then(d=>{ui.dl=d;if(d&&(ui.view==='reports'||ui.view==='data'))render()});
+}
+}
+</script></body></html>

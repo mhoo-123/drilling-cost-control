@@ -1,0 +1,30 @@
+{
+  "base_url": "https://monova.example.internal/api",
+  "endpoint": "/wells/{well}/ddr?from={from}&to={to}",
+  "auth": { "type": "bearer", "token_env": "MONOVA_TOKEN", "header": "X-API-Key", "user_env": "MONOVA_USER", "password_env": "MONOVA_PASSWORD" },
+  "verify_tls": true,
+  "ca_bundle": null,
+  "proxy": null,
+  "timeout_s": 60,
+  "wells": ["ADD-10", "ADD-02", "ADD-09", "ADD-14"],
+  "days_back": 3,
+  "output_dir": null,
+  "file_prefix": "monova-ddr",
+  "response": {
+    "reports_path": "reports",
+    "well": "well",
+    "date": "reportDate",
+    "depth": "depthMd",
+    "time_path": "activities",
+    "time_code": "timeCode",
+    "hours": "hours",
+    "time_start": "from",
+    "time_end": "to",
+    "npt_flag": "class",
+    "time_text": "description",
+    "cons_path": "consumption",
+    "item": "material",
+    "volume": "volume",
+    "unit": "uom"
+  }
+}
