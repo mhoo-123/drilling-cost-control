@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vendor invoices · Drilling Cost Control</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<meta name="theme-color" content="#10182a">
+<meta name="robots" content="noindex">
+<style id="css">__CSS__
+.vform{display:grid;gap:12px}.vform label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:3px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px}
+.p-submitted{color:var(--warn)}.p-returned{color:var(--brick);border-style:dashed}.p-rejected{color:var(--brick)}.p-approved{color:var(--accent)}.p-finance{color:var(--blue)}.p-paid{color:var(--mute)}
+ul.hist{margin:0;padding-left:18px;font-size:14px}ul.hist li{margin:3px 0}
+.vlines td input,.vlines td select{min-width:6em}
+</style></head><body>
+<div id="shell">
+<header class="top"><div class="brand"><img src="assets/logo.svg" alt="">Vendor invoices<small>MONOVA · Cost edition</small></div>
+<span id="who" class="msg"></span><button id="outBtn" class="ghost" data-a="signout" hidden>Sign out</button></header>
+<main id="view"><div class="band"><h1>Loading…</h1></div></main>
+</div>
+<script id="cfg" type="application/json">__CFG__</script>
+<script id="app">
+{
+// Vendor portal. A vendor login can only: submit invoices against its own contracts,
+// fix and resubmit returned ones, and see each invoice's status. The database enforces
+// this (public.cost_vendor_* functions); nothing else is reachable from a vendor login.
+const CFG=JSON.parse(document.getElementById('cfg').textContent||'{}');
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const money=v=>num(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fdate=s=>s?String(s).slice(0,10):'';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const sbErr=e=>String(e?.message||e?.error_description||e||'');
+const IST={submitted:'Waiting for pre-approval',returned:'Returned to you',rejected:'Rejected',approved:'Pre-approved',finance:'With finance for payment',paid:'Paid'};
+const ACT={submitted:'Submitted',resubmitted:'Resubmitted',approve:'Pre-approved by the contract holder',return:'Returned to you',reject:'Rejected',finance:'Sent to finance',paid:'Paid'};
+const ipill=s=>`<span class="pill p-${esc(s)}">${esc(IST[s]||s)}</span>`;
+const UNITS={day:'day',hr:'hour',m:'metre',ea:'each',lump:'lump sum',m3:'m³',bbl:'bbl',sx:'sack',MT:'tonne',L:'litre'};
+const ui={auth:'loading',me:null,invs:[],form:null,sel:null,msg:''};
+let sb=null;
+
+function vAuth(){
+  if(ui.auth==='loading')return '<div class="band"><h1>Connecting…</h1></div>';
+  if(ui.auth==='staff')return `<div class="band"><div class="panel authp"><h1>This is the vendor portal</h1><p class="sub">You are signed in as ${esc(ui.email)}, a member of the cost team. Contract holders review invoices on the Invoices tab of the cost app.</p><div class="row"><a href="./#invoices"><button class="pri">Open the cost app</button></a><button class="ghost" data-a="signout">Sign out</button></div></div></div>`;
+  if(ui.auth==='nolink')return `<div class="band"><div class="panel authp"><h1>Your account is not linked to a vendor yet</h1><p class="sub">Signed in as ${esc(ui.email)}. Ask your contract holder to link this email address to your company. Then reload this page.</p><div class="row"><button data-a="reload">Reload</button><button class="ghost" data-a="signout">Sign out</button></div><p class="note">${esc(ui.authMsg||'')}</p></div></div>`;
+  return `<div class="band"><div class="panel authp"><h1>Contractor and supplier invoices</h1><p class="sub">Sign in to submit invoices for pre-approval and follow their status. New here? Create an account with your company email, then ask your contract holder to link it to your company.</p>
+   <form id="authF"><label>Email<input id="au-email" type="email" autocomplete="username" required></label><label>Password<input id="au-pw" type="password" autocomplete="current-password" minlength="8" required></label>
+   <div class="row"><button class="pri" type="submit" data-m="in">Sign in</button><button type="submit" data-m="up" class="ghost">Create account</button></div></form><p class="note" id="au-msg" role="status">${esc(ui.authMsg||'')}</p></div></div>`}
+
+function vList(){const L=ui.invs,me=ui.me;const cnt=st=>L.filter(x=>st.includes(x.status));
+  const k=(lab,st)=>{const a=cnt(st);return `<div class="kpi"><span>${lab}</span><b>${a.length}</b><i>${esc(me.currency)} ${money(a.reduce((s,x)=>s+num(x.amount),0))}</i></div>`};
+  const rows=L.map(x=>`<tr class="${x.id===ui.sel?'sel':''}">${'<td data-l="Invoice">'+esc(x.invoice_no)+'</td><td data-l="Date" class="dt">'+esc(fdate(x.invoice_date))+'</td><td data-l="Contract">'+esc(x.contract_no)+'</td><td data-l="Well">'+esc(x.well_name||'')+'</td><td data-l="Amount" class="n">'+esc(x.currency)+' '+money(x.amount)+'</td><td data-l="Status">'+ipill(x.status)+'</td><td data-l="Updated" class="dt">'+esc(fdate(x.updated_at))+'</td>'}<td><button class="x" data-a="open" data-id="${x.id}">${x.status==='returned'?'Fix':'View'}</button></td></tr>`).join('');
+  const sel=L.find(x=>x.id===ui.sel);
+  return `<div class="band"><h1>${esc(me.vendor)}</h1><p class="sub">Submit invoices for pre-approval by the contract holder. Pre-approved invoices go to finance for payment.</p>
+  ${me.contracts.length?'':'<p class="note over">No contracts are linked to your company yet, so you cannot submit invoices. Ask your contract holder.</p>'}
+  <div class="kpis">${k('Waiting for pre-approval',['submitted'])}${k('Returned to you',['returned'])}${k('Pre-approved or with finance',['approved','finance'])}${k('Paid',['paid'])}</div>
+  ${ui.form?vForm():sel?vDetail(sel):''}
+  <div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Your invoices</h2><div class="row" style="margin:0">${me.contracts.length&&!ui.form?'<button class="pri" data-a="new">New invoice</button>':''}<button class="ghost" data-a="reload">Refresh</button></div></div>
+  ${L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Invoice</th><th>Date</th><th>Contract</th><th>Well</th><th class="n">Amount</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note">No invoices yet.</p>'}
+  <p class="note" role="status">${esc(ui.msg)}</p></div></div>`}
+
+function vDetail(x){const ev=(x.events||[]).map(e=>`<li>${esc(fdate(e.at))} ${esc(String(e.at).slice(11,16))} UTC · ${esc(ACT[e.action]||e.action)}${e.note?': '+esc(e.note):''}</li>`).join('');
+  const lines=(x.lines||[]).map(l=>`<tr><td data-l="Item">${esc(itemName(x.contract_no,l.contract_id))}</td><td data-l="Description">${esc(l.description||'')}</td><td data-l="Qty" class="n">${l.qty==null?'':esc(l.qty)+' '+esc(l.unit||'')}</td><td data-l="Unit rate" class="n">${l.unit_rate==null?'':money(l.unit_rate)}</td><td data-l="Amount" class="n">${money(l.amount)}</td></tr>`).join('');
+  return `<div class="panel edit"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Invoice ${esc(x.invoice_no)} ${ipill(x.status)}</h2><button class="x" data-a="close">Close</button></div>
+  <p class="sub">Contract ${esc(x.contract_no)} · dated ${esc(fdate(x.invoice_date))}${x.well_name?' · well '+esc(x.well_name):''}${x.period_from||x.period_to?' · period '+esc(fdate(x.period_from))+' to '+esc(fdate(x.period_to)):''} · <b>${esc(x.currency)} ${money(x.amount)}</b></p>
+  ${x.note_to_vendor&&['returned','rejected'].includes(x.status)?`<p class="over"><b>Reason from the contract holder:</b> ${esc(x.note_to_vendor)}</p>`:x.note_to_vendor?`<p><b>Note from the contract holder:</b> ${esc(x.note_to_vendor)}</p>`:''}
+  ${lines?`<div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Unit rate</th><th class="n">Amount</th></tr></thead><tbody>${lines}</tbody></table></div>`:''}
+  ${x.vendor_note?`<p><b>Your note:</b> ${esc(x.vendor_note)}</p>`:''}
+  <h2 style="margin-top:14px">Status history</h2><ul class="hist">${ev}</ul>
+  ${x.status==='returned'?`<div class="row" style="margin-top:14px"><button class="pri" data-a="fix" data-id="${x.id}">Fix and resubmit</button></div>`:''}</div>`}
+
+const items=cno=>(ui.me.contracts.find(c=>c.contract_no===cno)||{items:[]}).items;
+const itemName=(cno,id)=>id?((items(cno).find(i=>i.id===id)||{}).item||'Contract item'):'Other';
+function blankLine(cno){const it=items(cno)[0];return {contract_id:it?.id||'',description:'',qty:'',unit:it?UNITS[it.unit]||it.unit:'',unit_rate:'',amount:''}}
+const auto=l=>l.qty!==''&&l.unit_rate!=='';
+function lineAmt(l){return l.qty!==''&&l.unit_rate!==''?num(l.qty)*num(l.unit_rate):num(l.amount)}
+function vForm(){const F=ui.form,me=ui.me;const tot=F.lines.reduce((s,l)=>s+lineAmt(l),0);
+  const io=l=>`<option value="">Other (not a contract item)</option>`+items(F.contract_no).map(i=>`<option value="${esc(i.id)}"${i.id===l.contract_id?' selected':''}>${esc(i.item)}</option>`).join('');
+  const lines=F.lines.map((l,i)=>`<tr><td data-l="Item"><select data-f="lines.${i}.contract_id" id="f-it${i}" aria-label="Item">${io(l)}</select></td><td data-l="Description"><input data-f="lines.${i}.description" id="f-de${i}" value="${esc(l.description)}" aria-label="Description"></td><td data-l="Qty"><input class="n" inputmode="decimal" data-f="lines.${i}.qty" id="f-q${i}" value="${esc(l.qty)}" aria-label="Quantity"></td><td data-l="Unit"><input data-f="lines.${i}.unit" id="f-u${i}" value="${esc(l.unit)}" aria-label="Unit" style="min-width:4em"></td><td data-l="Unit rate"><input class="n" inputmode="decimal" data-f="lines.${i}.unit_rate" id="f-r${i}" value="${esc(l.unit_rate)}" aria-label="Unit rate"></td><td data-l="Amount"><input class="n" inputmode="decimal" data-f="lines.${i}.amount" id="f-a${i}" aria-label="Amount" ${auto(l)?`value="${money(lineAmt(l))}" readonly tabindex="-1"`:`value="${esc(l.amount)}"`}></td><td>${F.lines.length>1?`<button class="x" data-a="lDel" data-i="${i}">Remove</button>`:''}</td></tr>`).join('');
+  return `<div class="panel edit"><h2>${F.id?'Fix and resubmit invoice '+esc(F.invoice_no):'New invoice'}</h2>
+  <div class="vform"><div class="vgrid">
+   <label>Contract<select data-f="contract_no" id="f-cno">${me.contracts.map(c=>`<option${c.contract_no===F.contract_no?' selected':''}>${esc(c.contract_no)}</option>`).join('')}</select></label>
+   <label>Your invoice number<input data-f="invoice_no" id="f-no" value="${esc(F.invoice_no)}" maxlength="60" required></label>
+   <label>Invoice date<input type="date" data-f="invoice_date" id="f-date" value="${esc(F.invoice_date)}" required></label>
+   <label>Well<select data-f="well_id" id="f-well"><option value="">Not for one well</option>${me.wells.map(w=>`<option value="${esc(w.id)}"${w.id===F.well_id?' selected':''}>${esc(w.name)}</option>`).join('')}</select></label>
+   <label>Service from<input type="date" data-f="period_from" id="f-from" value="${esc(F.period_from)}"></label>
+   <label>Service to<input type="date" data-f="period_to" id="f-to" value="${esc(F.period_to)}"></label></div>
+  <div class="scroll"><table class="stack vlines"><thead><tr><th>Item</th><th>Description</th><th>Qty</th><th>Unit</th><th>Unit rate</th><th class="n">Amount</th><th></th></tr></thead><tbody>${lines}
+   <tr class="tot"><td colspan="5">Total</td><td class="n">${esc(me.currency)} ${money(tot)}</td><td></td></tr></tbody></table></div>
+  <div class="row"><button class="ghost" data-a="lAdd">Add line</button></div>
+  <label>Note to the contract holder (optional)<textarea data-f="note" id="f-note" maxlength="2000" style="min-height:64px;font-size:15px">${esc(F.note)}</textarea></label>
+  <div class="row"><button class="pri" data-a="submit">${F.id?'Resubmit':'Submit for pre-approval'}</button><button class="ghost" data-a="cancel">Cancel</button></div>
+  <p class="note over" role="alert">${esc(F.err||'')}</p></div></div>`}
+
+function render(){const ok=ui.auth==='ok';$('#who').textContent=ui.email?ui.email+(ui.me?' · '+ui.me.vendor:''):'';$('#outBtn').hidden=!ui.email;
+  const f=document.activeElement?.id;$('#view').innerHTML=ok?vList():vAuth();if(f){const el=document.getElementById(f);if(el&&el!==document.body)el.focus()}}
+
+async function boot(){
+  const load=()=>new Promise((ok,no)=>{if(window.supabase)return ok();const s=document.createElement('script');s.src=CFG.lib||'supabase.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  try{await load()}catch(e){ui.auth='signin';ui.authMsg='Could not load the sign-in library. Check the network and reload.';render();return}
+  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){Object.assign(ui,{auth:'signin',email:'',me:null,invs:[],form:null,sel:null});render()}});
+  const {data}=await sb.auth.getSession();if(data.session)await enter();else{ui.auth='signin';render()}}
+async function enter(){const {data:who,error}=await sb.rpc('cost_whoami');if(error){ui.auth='signin';ui.authMsg=sbErr(error);render();return}
+  ui.email=who.email;if(who.role){ui.auth='staff';render();return}if(!who.vendor){ui.auth='nolink';render();return}
+  await loadAll()}
+async function loadAll(){const [m,l]=await Promise.all([sb.rpc('cost_vendor_me'),sb.rpc('cost_vendor_invoices')]);
+  if(m.error||l.error){ui.auth='nolink';ui.authMsg=sbErr(m.error||l.error);render();return}
+  ui.me=m.data;ui.invs=l.data;ui.auth='ok';render()}
+
+function setPath(o,k,v){const p=k.split('.');let t=o;for(let i=0;i<p.length-1;i++)t=t[p[i]];t[p[p.length-1]]=v}
+document.addEventListener('input',e=>{const el=e.target,k=el.dataset.f;if(!k||!ui.form)return;setPath(ui.form,k,el.value);
+  // update the line amount and total in place; a full re-render would steal focus while typing
+  if(/^lines\.\d+\.(qty|unit_rate|amount)$/.test(k)){const i=+k.split('.')[1],l=ui.form.lines[i],a=document.getElementById('f-a'+i);
+    if(a&&k!=='lines.'+i+'.amount'){if(auto(l)){a.value=money(lineAmt(l));a.readOnly=true;a.tabIndex=-1}else if(a.readOnly){a.readOnly=false;a.tabIndex=0;a.value=l.amount}}
+    const t=document.querySelector('tr.tot td.n');if(t)t.textContent=ui.me.currency+' '+money(ui.form.lines.reduce((s,x)=>s+lineAmt(x),0))}});
+document.addEventListener('change',e=>{const el=e.target,k=el.dataset.f;if(!k||!ui.form||el.tagName!=='SELECT')return;setPath(ui.form,k,el.value);
+  if(k==='contract_no')ui.form.lines=[blankLine(el.value)];
+  else if(/contract_id$/.test(k)){const l=ui.form.lines[+k.split('.')[1]],it=items(ui.form.contract_no).find(i=>i.id===el.value);if(it){l.unit=UNITS[it.unit]||it.unit;if(!l.description)l.description=it.item}}
+  render()});
+document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id!=='authF')return;const m=e.submitter?.dataset.m||'in',email=$('#au-email').value.trim(),password=$('#au-pw').value;
+  const msg=t=>{ui.authMsg=t;$('#au-msg').textContent=t};msg(m==='in'?'Signing in…':'Creating account…');
+  const r=m==='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});
+  if(r.error){msg(sbErr(r.error));return}
+  if(m==='up'&&!r.data.session){msg('Account created. Check your email to confirm it, then sign in and ask your contract holder to link your account.');return}
+  ui.authMsg='';await enter()});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.id;
+  if(a==='signout'){await sb?.auth.signOut();return}
+  if(a==='reload'){ui.msg='';await enter();return}
+  if(a==='open'){ui.sel=id;ui.form=null;render();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(a==='close'||a==='cancel'){ui.sel=null;ui.form=null;render();return}
+  if(a==='new'){const c=ui.me.contracts[0].contract_no;ui.sel=null;ui.form={contract_no:c,invoice_no:'',invoice_date:today(),well_id:'',period_from:'',period_to:'',note:'',lines:[blankLine(c)]};render();$('#f-no')?.focus();return}
+  if(a==='fix'){const x=ui.invs.find(v=>v.id===id);const s=v=>v==null?'':String(v);
+    ui.form={id:x.id,contract_no:x.contract_no,invoice_no:x.invoice_no,invoice_date:fdate(x.invoice_date),well_id:x.well_id||'',period_from:fdate(x.period_from),period_to:fdate(x.period_to),note:x.vendor_note||'',
+      lines:x.lines.length?x.lines.map(l=>({contract_id:l.contract_id||'',description:s(l.description),qty:s(l.qty),unit:s(l.unit),unit_rate:s(l.unit_rate),amount:s(l.amount)})):[{...blankLine(x.contract_no),amount:s(x.amount)}]};ui.sel=null;render();return}
+  if(a==='lAdd'){ui.form.lines.push(blankLine(ui.form.contract_no));render();return}
+  if(a==='lDel'){ui.form.lines.splice(+b.dataset.i,1);render();return}
+  if(a==='submit'){const F=ui.form;if(!F.invoice_no.trim()){F.err='Enter your invoice number.';render();return}
+    if(F.lines.some(l=>l.qty===''&&l.unit_rate===''&&l.amount==='')){F.err='Every line needs a quantity and unit rate, or an amount.';render();return}
+    b.disabled=true;
+    const p={id:F.id||null,contract_no:F.contract_no,invoice_no:F.invoice_no.trim(),invoice_date:F.invoice_date,well_id:F.well_id||null,period_from:F.period_from||null,period_to:F.period_to||null,note:F.note,
+      lines:F.lines.map(l=>({contract_id:l.contract_id||null,description:l.description,qty:l.qty===''?null:l.qty,unit:l.unit,unit_rate:l.unit_rate===''?null:l.unit_rate,amount:l.qty!==''&&l.unit_rate!==''?null:l.amount}))};
+    const {data,error}=await sb.rpc('cost_vendor_submit',{p_inv:p});
+    if(error){F.err=sbErr(error).replace(/^[a-z_]+: /,'');b.disabled=false;render();return}
+    ui.form=null;ui.sel=data.id;ui.msg=`Invoice ${data.invoice_no} ${F.id?'resubmitted':'submitted'} for pre-approval.`;const l=await sb.rpc('cost_vendor_invoices');if(!l.error)ui.invs=l.data;render();window.scrollTo({top:0,behavior:'smooth'})}});
+render();boot();
+}
+</script></body></html>

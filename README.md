@@ -7,13 +7,15 @@ A web app for tracking drilling time and cost across the whole well life cycle. 
 - daily drilling report (DDR) cost sheets
 - MONOVA DDR import (time and consumption)
 - a campaign dashboard with an S-curve and a Gantt chart
+- vendor invoice pre-approval: contractors and suppliers submit invoices on a vendor portal, and the contract holder checks them against contract rates and daily reports before they go to finance
 
 ## How it is put together
 
 | Part | Where |
 |---|---|
 | App, one static page | `index.html`, plus `supabase.js` (supabase-js 2.45.4 UMD, MIT) |
-| Database | Supabase project `monova-staging`, schema `cost` (`supabase/001_cost_schema.sql`) |
+| Vendor invoice portal | `vendor.html` (source `src/vendor.html`) |
+| Database | Supabase project `monova-staging`, schema `cost` (`supabase/001_cost_schema.sql`, then the numbered files after it, in order) |
 | Sign-in | Supabase Auth with email and password |
 | MONOVA export script (runs inside the company network) | `monova-connector/` |
 | Page source | `src/template.html` |
@@ -27,6 +29,16 @@ There are three roles:
 - **engineer:** can also enter reports, AFEs, rates and imports.
 - **admin:** can also manage the team on the Users tab.
 
+Vendor logins are separate from the team. A vendor login is not in `cost.members`, so every team function refuses it. It can only call the `cost_vendor_*` functions, which return its own invoices and the item names of its own contracts. It never sees rates, costs, other vendors or internal notes.
+
+## Vendor invoices
+
+1. The admin adds the vendor on the Invoices tab, with the contract numbers it may invoice and the contract holder for each.
+2. The vendor's staff create an account on `vendor.html`, and the admin adds their email as a vendor login.
+3. The vendor submits an invoice, with lines against contract items.
+4. The contract holder (or an admin) opens it on the Invoices tab. The app checks each line's rate against the contract and its quantity against the daily reports for the well and service period. The holder then pre-approves it, returns it to the vendor with a reason, or rejects it.
+5. A returned invoice can be fixed and resubmitted by the vendor. A pre-approved invoice is sent to finance, and an admin marks it paid.
+
 The first person to sign in can claim admin. After that, the admin adds people by email, but only once they have created an account.
 
 ## Saving
@@ -38,6 +50,7 @@ The first person to sign in can claim admin. After that, the admin adds people b
 1. Edit `src/template.html`.
 2. Replace `__CFG__` with `{"url": ..., "key": <anon key>, "lib": "supabase.js"}` and `__STATE__` with an empty data set.
 3. Save the result as `index.html` in the repository root.
+4. For `src/vendor.html`, replace `__CSS__` with the contents of the `<style id="css">` block in `src/template.html`, and `__CFG__` with the same config. Save it as `vendor.html`.
 
 The build script is kept privately, because it holds company cost data.
 
