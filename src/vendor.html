@@ -31,6 +31,8 @@ const money=v=>num(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFra
 const fdate=s=>s?String(s).slice(0,10):'';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const sbErr=e=>String(e?.message||e?.error_description||e||'');
+const VERR={bad_well:'Choose the well this invoice is for.',bad_lines:'Add at least one invoice line.',not_vendor:'Your login is not linked to a vendor yet. Ask your contract holder.',not_found:'This invoice could not be found. Reload the page.',locked:'Only a returned invoice can be changed.'};
+const vErr=e=>{const s=sbErr(e),k=(s.match(/^([a-z_]+)(:|$)/)||[])[1];return (k&&VERR[k])||s.replace(/^[a-z_]+: /,'')||'Could not submit. Try again.'};
 const IST={submitted:'Waiting for pre-approval',returned:'Returned to you',rejected:'Rejected',approved:'Pre-approved',finance:'With finance for payment',paid:'Paid'};
 const ACT={submitted:'Submitted',resubmitted:'Resubmitted',approve:'Pre-approved by the contract holder',return:'Returned to you',reject:'Rejected',finance:'Sent to finance',paid:'Paid'};
 const ipill=s=>`<span class="pill p-${esc(s)}">${esc(IST[s]||s)}</span>`;
@@ -140,7 +142,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
     const p={id:F.id||null,contract_no:F.contract_no,invoice_no:F.invoice_no.trim(),invoice_date:F.invoice_date,well_id:F.well_id||null,period_from:F.period_from||null,period_to:F.period_to||null,note:F.note,
       lines:F.lines.map(l=>({contract_id:l.contract_id||null,description:l.description,qty:l.qty===''?null:l.qty,unit:l.unit,unit_rate:l.unit_rate===''?null:l.unit_rate,amount:l.qty!==''&&l.unit_rate!==''?null:l.amount}))};
     const {data,error}=await sb.rpc('cost_vendor_submit',{p_inv:p});
-    if(error){F.err=sbErr(error).replace(/^[a-z_]+: /,'');b.disabled=false;render();return}
+    if(error){F.err=vErr(error);b.disabled=false;render();return}
     ui.form=null;ui.sel=data.id;ui.msg=`Invoice ${data.invoice_no} ${F.id?'resubmitted':'submitted'} for pre-approval.`;const l=await sb.rpc('cost_vendor_invoices');if(!l.error)ui.invs=l.data;render();window.scrollTo({top:0,behavior:'smooth'})}});
 render();boot();
 }
