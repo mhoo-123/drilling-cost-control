@@ -100,7 +100,8 @@ begin
   insert into cost.members (user_id, email, role)
     select id, email, 'admin' from auth.users where id = auth.uid()
     on conflict (user_id) do update set role = 'admin';
-  insert into cost.audit_log (user_id, action) values (auth.uid(), 'claim_admin');
+  insert into cost.audit_log (user_id, email, action)
+    select auth.uid(), (select email from auth.users where id = auth.uid()), 'claim_admin';
   return 'admin';
 end $$;
 
