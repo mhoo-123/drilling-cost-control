@@ -26,7 +26,7 @@ create table if not exists cost.contracts (
 );
 create table if not exists cost.wells (
   id text primary key, name text not null unique, afe_no text, rig text, spud date,
-  status text not null default 'Planned', sort int not null default 0
+  status text not null default 'Planned', sort int not null default 0, afe_lock jsonb
 );
 create table if not exists cost.plan_points (
   well_id text not null references cost.wells(id) on delete cascade, seq int not null,
@@ -36,7 +36,7 @@ create table if not exists cost.plan_points (
 create table if not exists cost.afe_lines (
   well_id text not null references cost.wells(id) on delete cascade, seq int not null,
   category text, basis text not null check (basis in ('day', 'qty', 'fixed')), contract_id text,
-  qty numeric, amount numeric, description text, drop_forecast boolean not null default false,
+  qty numeric, amount numeric, description text, drop_forecast boolean not null default false, rate numeric,
   primary key (well_id, seq)
 );
 create table if not exists cost.daily_reports (
@@ -52,7 +52,7 @@ create table if not exists cost.report_time (
 );
 create table if not exists cost.report_lines (
   well_id text not null, report_date date not null, seq int not null,
-  contract_id text, qty numeric, category text, description text, amount numeric, ref_contract_id text,
+  contract_id text, qty numeric, category text, description text, amount numeric, ref_contract_id text, rate numeric,
   primary key (well_id, report_date, seq),
   foreign key (well_id, report_date) references cost.daily_reports(well_id, report_date) on delete cascade
 );
@@ -151,18 +151,18 @@ begin
         'cat', category, 'unit', unit, 'rate', rate, 'code', code)) order by sort) from cost.contracts), '[]'::jsonb),
     'wells', coalesce((select jsonb_agg(jsonb_build_object(
         'id', w.id, 'name', w.name, 'afeNo', coalesce(w.afe_no, ''), 'rig', coalesce(w.rig, ''),
-        'spud', coalesce(w.spud::text, ''), 'status', w.status,
+        'spud', coalesce(w.spud::text, ''), 'status', w.status, 'afeLock', w.afe_lock,
         'plan', coalesce((select jsonb_agg(jsonb_build_object('t', p.t, 'd', p.depth, 'a', coalesce(p.activity, '')) order by p.seq)
             from cost.plan_points p where p.well_id = w.id), '[]'::jsonb),
         'afe', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('cat', a.category, 'b', a.basis, 'c', a.contract_id,
-            'q', a.qty, 'amt', a.amount, 'd', a.description, 'x', case when a.drop_forecast then true end)) order by a.seq)
+            'q', a.qty, 'amt', a.amount, 'd', a.description, 'x', case when a.drop_forecast then true end, 'r', a.rate)) order by a.seq)
             from cost.afe_lines a where a.well_id = w.id), '[]'::jsonb),
         'ddr', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('date', r.report_date::text, 'depth', coalesce(r.depth, 0),
             'npt', coalesce(r.npt_hours, 0), 'ops', coalesce(r.operations, ''), 'src', r.source,
             'time', (select jsonb_agg(jsonb_build_object('code', tt.code, 'h', tt.hours, 'np', tt.npt, 'txt', coalesce(tt.txt, '')) order by tt.seq)
                 from cost.report_time tt where tt.well_id = r.well_id and tt.report_date = r.report_date),
             'lines', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('c', l.contract_id, 'q', l.qty, 'cat', l.category,
-                'd', l.description, 'amt', l.amount, 'ref', l.ref_contract_id)) order by l.seq)
+                'd', l.description, 'amt', l.amount, 'ref', l.ref_contract_id, 'r', l.rate)) order by l.seq)
                 from cost.report_lines l where l.well_id = r.well_id and l.report_date = r.report_date), '[]'::jsonb)
             )) order by r.report_date)
             from cost.daily_reports r where r.well_id = w.id), '[]'::jsonb)
@@ -190,14 +190,15 @@ begin
     from jsonb_array_elements(coalesce(p_state->'contracts', '[]')) with ordinality t(x, o);
 
   for w, wo in select x, o from jsonb_array_elements(coalesce(p_state->'wells', '[]')) with ordinality t(x, o) loop
-    insert into cost.wells (id, name, afe_no, rig, spud, status, sort)
-      values (w->>'id', w->>'name', w->>'afeNo', w->>'rig', cost.dt(w->>'spud'), coalesce(w->>'status', 'Planned'), wo);
+    insert into cost.wells (id, name, afe_no, rig, spud, status, sort, afe_lock)
+      values (w->>'id', w->>'name', w->>'afeNo', w->>'rig', cost.dt(w->>'spud'), coalesce(w->>'status', 'Planned'), wo,
+              nullif(w->'afeLock', 'null'::jsonb));
     insert into cost.plan_points (well_id, seq, t, depth, activity)
       select w->>'id', o, coalesce(cost.n(x->>'t'), 0), coalesce(cost.n(x->>'d'), 0), x->>'a'
       from jsonb_array_elements(coalesce(w->'plan', '[]')) with ordinality t(x, o);
-    insert into cost.afe_lines (well_id, seq, category, basis, contract_id, qty, amount, description, drop_forecast)
+    insert into cost.afe_lines (well_id, seq, category, basis, contract_id, qty, amount, description, drop_forecast, rate)
       select w->>'id', o, x->>'cat', coalesce(x->>'b', 'fixed'), x->>'c', cost.n(x->>'q'), cost.n(x->>'amt'), x->>'d',
-             coalesce((x->>'x')::boolean, false)
+             coalesce((x->>'x')::boolean, false), cost.n(x->>'r')
       from jsonb_array_elements(coalesce(w->'afe', '[]')) with ordinality t(x, o);
     for r in select x from jsonb_array_elements(coalesce(w->'ddr', '[]')) t(x) loop
       continue when cost.dt(r->>'date') is null;
@@ -208,8 +209,10 @@ begin
         select w->>'id', cost.dt(r->>'date'), o, x->>'code', coalesce(cost.n(x->>'h'), 0), coalesce((x->>'np')::boolean, false), x->>'txt'
         from jsonb_array_elements(coalesce(r->'time', '[]')) with ordinality t(x, o)
         on conflict do nothing;
-      insert into cost.report_lines (well_id, report_date, seq, contract_id, qty, category, description, amount, ref_contract_id)
-        select w->>'id', cost.dt(r->>'date'), o, x->>'c', cost.n(x->>'q'), x->>'cat', x->>'d', cost.n(x->>'amt'), x->>'ref'
+      -- a contract line keeps the rate it was entered at; a line saved without one takes today's rate once
+      insert into cost.report_lines (well_id, report_date, seq, contract_id, qty, category, description, amount, ref_contract_id, rate)
+        select w->>'id', cost.dt(r->>'date'), o, x->>'c', cost.n(x->>'q'), x->>'cat', x->>'d', cost.n(x->>'amt'), x->>'ref',
+               coalesce(cost.n(x->>'r'), (select c.rate from cost.contracts c where c.id = x->>'c'))
         from jsonb_array_elements(coalesce(r->'lines', '[]')) with ordinality t(x, o)
         on conflict do nothing;
     end loop;

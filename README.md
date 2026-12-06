@@ -33,6 +33,12 @@ The first person to sign in can claim admin. After that, the admin adds people b
 
 **Save** writes the whole data set in one transaction. If someone else saved after you loaded, the save is refused and you are asked to reload, so nobody silently overwrites another person's work. Every save is recorded in `cost.audit_log`.
 
+## Prices
+
+Each daily report cost line keeps the contract rate in force when it was entered, so changing a rate on the rate card only affects new reports, MONOVA imports and AFEs that are still open. Once an AFE is approved, lock it on the AFE tab: its rates and plan are then fixed until someone starts a revision (supplement), and each locked version is kept with its date, author and total.
+
+Database changes after the first install are in numbered files in `supabase/`. Run each one once in the Supabase SQL editor, in order. `001_cost_schema.sql` already includes them for a new install.
+
 ## Rebuilding the page
 
 1. Edit `src/template.html`.
