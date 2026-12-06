@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Drilling cost control logo">
+  <!-- DRAFT: placeholder badge until the real MONOVA logo arrives; the depth-time curve goes inside it -->
+  <rect width="64" height="64" rx="12" fill="#141210"/>
+  <path d="M12 12v40h40" fill="none" stroke="#6b645c" stroke-width="2"/>
+  <!-- plan curve: dashed -->
+  <path d="M12 14 L24 30 L30 30 L40 42 L46 42 L52 50" fill="none" stroke="#b9b2a8" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="round"/>
+  <!-- actual curve: drilling sections with flat casing/trip steps -->
+  <path d="M12 14 L21 26 L27 26 L35 37 L42 37 L48 46" fill="none" stroke="#f0694c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="48" cy="46" r="3.5" fill="#f0694c"/>
+</svg>

@@ -2,6 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Drilling Cost Control</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style id="css">
 /* VOICE work: a cost engineer's well control sheet, dense and exact
@@ -10,19 +11,21 @@
    COLOUR stone ground, white panels, black ink, brick for actual and overrun, blue for underrun
    TYPE Schibsted Grotesk 800 for titles and figures, Schibsted Grotesk for text
    LAYOUT laptop: black bar, finding title + KPI strip, two charts, ruled table; phone: stacked */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5f5a54,#a8a199);--rule:light-dark(#d3cec6,#3a3530);--brick:light-dark(#c8371e,#f0694c);--blue:light-dark(#1f4f8f,#80aee8);--plan:light-dark(#141210,#d9d4cc);--soft:light-dark(#f3f1ed,#2a2622)}
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5f5a54,#a8a199);--rule:light-dark(#d3cec6,#3a3530);--brick:light-dark(#c8371e,#f0694c);--blue:light-dark(#1f4f8f,#80aee8);--plan:light-dark(#141210,#d9d4cc);--soft:light-dark(#f3f1ed,#2a2622);
+/* app bar and brand tokens: swap these for the MONOVA palette */--bar:#141210;--bar-ink:#f3f0ea;--bar-mute:#cfc8be;--bar-sub:#b9b2a8;--bar-field:#2a2622;--bar-line:#4a443d;--bar-rule:#2e2a26;--accent:#f0694c;--dirty:#f0b9a8}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-.top{background:#141210;color:#f3f0ea;padding:10px max(3vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
-.brand{font-weight:800;font-size:18px;letter-spacing:-.01em;margin-right:auto}
-.brand small{font-weight:500;color:#b9b2a8;font-size:13px;margin-left:8px}
-.top select,.top button{background:#2a2622;color:#f3f0ea;border:1px solid #4a443d}
-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:0 max(3vw,16px);background:#141210;border-top:1px solid #2e2a26}
-nav a{flex:none;white-space:nowrap;color:#cfc8be;text-decoration:none;padding:10px 14px;font-weight:500;font-size:15px;border-bottom:3px solid transparent}
-nav a.on{color:#fff;border-bottom-color:#f0694c}
-nav a:focus-visible{outline:2px solid #f0694c}
+.top{background:var(--bar);color:var(--bar-ink);padding:10px max(3vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand{font-weight:800;font-size:18px;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:10px}
+.brand img{width:32px;height:32px;flex:none}
+.brand small{font-weight:500;color:var(--bar-sub);font-size:13px;margin-left:8px}
+.top select,.top button{background:var(--bar-field);color:var(--bar-ink);border:1px solid var(--bar-line)}
+nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:0 max(3vw,16px);background:var(--bar);border-top:1px solid var(--bar-rule)}
+nav a{flex:none;white-space:nowrap;color:var(--bar-mute);text-decoration:none;padding:10px 14px;font-weight:500;font-size:15px;border-bottom:3px solid transparent}
+nav a.on{color:var(--bar-ink);border-bottom-color:var(--accent)}
+nav a:focus-visible{outline:2px solid var(--accent)}
 .band{padding:clamp(18px,3vw,36px) max(3vw,16px);max-width:1320px;margin:0 auto}
 h1{font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
 h2{font-weight:700;font-size:19px;margin:0 0 10px;letter-spacing:-.01em}
@@ -56,7 +59,7 @@ a{color:inherit}
 .filebtn{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ink)!important}.filebtn input{font-size:14px;min-height:0;border:0;padding:0}
 .row label.chk{flex-direction:row;align-self:center}
 .authp{max-width:520px}.authp form{display:grid;gap:12px}.authp label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:3px}
-.top #who{color:#cfc8be}
+.top #who{color:var(--bar-mute)}
 .seg{display:flex}.seg button{min-height:36px;padding:4px 12px;font-weight:500}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #gantt{position:static;display:block;width:100%}
 @media(max-width:600px){.kpis:not(.k3) .kpi:last-child{grid-column:1/-1}.stack td:empty{display:none}}
@@ -102,8 +105,8 @@ button:hover{filter:brightness(1.08)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
 .row label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:3px}
 .note{font-size:14px;color:var(--mute);margin:10px 0 0}
-.dirty{color:#f0b9a8;font-size:14px}
-.msg{font-size:14px;color:#cfc8be}
+.dirty{color:var(--dirty);font-size:14px}
+.msg{font-size:14px;color:var(--bar-mute)}
 .edit{border:2px solid var(--brick);margin-bottom:18px}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
 textarea{width:100%;min-height:120px;font-size:13px}
@@ -111,7 +114,7 @@ textarea{width:100%;min-height:120px;font-size:13px}
 @media(prefers-reduced-motion:no-preference){.draw{stroke-dasharray:3000;stroke-dashoffset:3000;animation:dr 1.2s ease-out forwards}@keyframes dr{to{stroke-dashoffset:0}}}
 </style></head><body>
 <div id="shell">
-<header class="top"><div class="brand">Drilling cost control<small>AFE · DDR · cost tracking</small></div>
+<header class="top"><div class="brand"><img src="assets/logo.svg" alt="">Drilling cost control<small>AFE · DDR · cost tracking</small></div>
 <label class="msg" for="wellSel">Well</label><select id="wellSel" aria-label="Well"></select>
 <span id="saveState" class="msg"></span><button id="saveBtn" class="pri">Save</button><span id="who" class="msg"></span><button id="reloadBtn" class="ghost" data-a="reload" hidden>Reload</button><button id="outBtn" class="ghost" data-a="signout" hidden>Sign out</button></header>
 <nav id="nav"><a href="#dash" data-v="dash">Dashboard</a><a href="#monitor" data-v="monitor">Well monitor</a><a href="#reports" data-v="reports">Daily reports &amp; cost sheet</a><a href="#afe" data-v="afe">AFE &amp; plan</a><a href="#rates" data-v="rates">Contract rates</a><a href="#campaign" data-v="campaign">Campaign</a><a href="#monova" data-v="monova">MONOVA link</a><a href="#data" data-v="data">Data</a><a href="#users" data-v="users" id="navUsers" hidden>Users</a></nav>
@@ -123,7 +126,7 @@ textarea{width:100%;min-height:120px;font-size:13px}
 {
 const S=JSON.parse(document.getElementById('state').textContent);
 const SHELL=document.getElementById('shell').outerHTML;
-const HEAD='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drilling Cost Control</title><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">';
+const HEAD='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drilling Cost Control</title><link rel="icon" type="image/svg+xml" href="assets/logo.svg"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">';
 const CATS=[['Rig','Direct'],['DD / MWD / LWD','Direct'],['Mud & fluids','Direct'],['Cementing','Direct'],['Casing & tubulars','Direct'],['Bits','Direct'],['Wellhead','Direct'],['Logging','Direct'],['Completion','Direct'],['Well services','Direct'],['Logistics','Allocated'],['Overhead','Allocated'],['Contingency','Contingency']];
 const UNITS={day:'per day',hr:'per hour',m:'per metre',ea:'each',lump:'lump sum',m3:'per m³',bbl:'per bbl',sx:'per sack',MT:'per tonne',L:'per litre'};
 const STATUS=['Planned','Drilling','Suspended','Completed'];
